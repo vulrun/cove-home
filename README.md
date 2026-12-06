@@ -1,52 +1,71 @@
 # Cove Home
 
-A free and open-source home screen for Android 8.0 and later, with a rounded, familiar design:
+[![Build](https://github.com/vulrun/cove-home/actions/workflows/build.yml/badge.svg)](https://github.com/vulrun/cove-home/actions/workflows/build.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3ddc84.svg)
 
-- every icon in one shape you choose (square to circle, squircle by default); older icons that are
-  already a filled square or circle are stretched to fill it, bare logos sit on a white plate;
-- folders that preview nine apps, in your colour and opacity;
-- a vertically scrolling Apps screen over the blurred wallpaper, with search and sort (custom or A–Z, folders first) at the top;
-- an edit mode of page cards with a Wallpaper, Widgets, Clean up and Settings toolbar;
-- notification badges, rounded settings cards and bottom dialogs.
+A free and open-source home screen for Android 8.0 and later, with a rounded, familiar design.
+It runs on any phone or tablet from any maker, uses only public Android APIs, and needs no root,
+no system permissions and no internet access.
 
-It runs on any phone or tablet from any maker: it uses only public Android APIs, with no root and
-no system permissions.
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" width="19%" alt="Home screen with a clock widget, folders and the favourites row">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg" width="19%" alt="Apps screen over the blurred wallpaper">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg" width="19%" alt="An open folder">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.jpg" width="19%" alt="Edit mode with page cards and the toolbar">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.jpg" width="19%" alt="Home screen settings">
+</p>
 
-Cove Home is an independent project. It is not affiliated with or endorsed by any phone maker,
-and it contains no code, images, fonts or sounds from another launcher.
+## Features
 
-## Install and try it
+- **Home screen:** pages of apps and widgets on a 4×5, 4×6, 5×5 or 5×6 grid, a favourites row,
+  drag and drop, folders made by dropping one app on another, and a layout lock.
+- **Apps screen:** one vertically scrolling grid over the blurred wallpaper. Open it with a short
+  swipe up. Search sits at the top, sorting is your own order or A–Z (optionally folders first),
+  and work apps get their own tab.
+- **Icons:** every icon in one shape you choose, from square to circle (squircle by default). Older
+  icons that are already a filled square or circle are stretched to fill it; bare logos sit on a
+  white plate.
+- **Folders:** previews of nine apps, in a colour and opacity you pick, named after their apps'
+  category when they share one.
+- **Edit mode:** page cards to add, delete, reorder and pick the home page, with a Wallpaper,
+  Widgets, Clean up and Settings toolbar.
+- **Also:** widgets with live previews and resizing, notification badges as numbers or dots,
+  swipe down for notifications, hidden apps, custom app names and label colours, layout export
+  and import, and TalkBack actions for everything you can do by long press.
+
+The full list, with what is done and what is planned, is in [docs/FEATURES.md](docs/FEATURES.md).
+
+## Install
+
+There are no store releases yet. You can:
+
+- download the APKs from the latest successful
+  [Build run](https://github.com/vulrun/cove-home/actions/workflows/build.yml) (the
+  `cove-home-apks` artifact; you need to be signed in to GitHub), or
+- build it yourself, as below.
 
 ```
 ./gradlew assembleDebug
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Cove Home also shows up as an app in your current launcher, so you can try it without switching.
+Cove Home also appears as an app in your current launcher, so you can try it without switching.
 To make it your home screen, open **Settings → Default home app** in Cove Home.
 
-## Build
+## Documentation
 
-- JDK 17 or later on the path.
-- Android SDK with platform 35 (set `sdk.dir` in `local.properties`, or `ANDROID_HOME`).
-
-```
-./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
-./gradlew assembleRelease   # R8-shrunk
-./gradlew lintDebug
-```
-
-Release builds are signed with the key described in `keystore.properties`, if that file exists
-(it is ignored by git):
-
-```
-storeFile=release.jks
-storePassword=…
-keyAlias=…
-keyPassword=…
-```
-
-Without it, release builds use the debug key.
+| Document | What's in it |
+|---|---|
+| [User guide](docs/USER_GUIDE.md) | Everything Cove Home does and how to use it |
+| [Settings](docs/SETTINGS.md) | Every setting, its default and what it changes |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | Common questions and fixes |
+| [Features](docs/FEATURES.md) | Feature IDs used in the code, done and planned |
+| [Architecture](docs/ARCHITECTURE.md) | How the code is organised: data, state, UI, gestures, performance |
+| [Building and releasing](docs/BUILDING.md) | Build, sign, test on devices, CI, store metadata |
+| [Contributing](CONTRIBUTING.md) | How to help, and the clean-room rule |
+| [Changelog](CHANGELOG.md) | What changed in each version |
+| [Privacy](PRIVACY.md) | What Cove Home does with your data (it all stays on the phone) |
 
 ## Permissions
 
@@ -66,42 +85,11 @@ The recents screen, gesture navigation and icon-to-window launch animations belo
 system's recents provider (the launcher that shipped with the phone). Cove Home leaves those to
 it and opens apps with a clip-reveal animation.
 
-## Source layout
+## Independent project
 
-| Package | What |
-|---|---|
-| `data/db` | Room: `items` (apps, folders, widgets, Apps button), `pages`, `app_overrides`. |
-| `data/layout` | `LayoutRepository` / `LayoutEditor` (one transaction per change), grid maths, default layout, JSON backup. |
-| `data/settings` | DataStore-backed settings. |
-| `data/AppsRepository`, `data/IconShaper` | Launchable apps of every profile; icons drawn in the chosen shape. |
-| `data/LauncherModel` | First-run layout, installs, removals, grid changes, layout modes. |
-| `widgets` | `AppWidgetHost` and widget sizing. |
-| `system` | Launching, App info, uninstall, wallpaper, search, notification badges. |
-| `ui` | `LauncherViewModel` (state machine, drag and drop) and `LauncherRoot`; one package per surface: `home`, `drawer`, `folder`, `widgets`, `common`. |
-| `ui/common/Controls.kt`, `ui/theme` | The design system: colours, switch, slider, cards, rows, bottom dialogs. |
-| `settings` | Home screen settings. |
-
-`docs/FEATURES.md` lists every feature ID used in comments and what is done or planned.
-
-### State machine
-
-`HomeMode` is `Normal`, `Edit` (page cards) or `Select(surface)`. Overlays are flags in
-`LauncherUi`: Apps screen, open folder, widget list, resize frame, long-press menu and dialogs.
-Back and Home close them from the top down.
-
-### Drag and drop
-
-1. A long press shows the menu and arms a `DragSession`.
-2. The root composable follows the finger; past the touch slop the menu closes and the drag starts.
-3. Drop zones register their on-screen rectangles in `DropZones`; each move resolves one of: a drop
-   target, a folder slot, an Apps screen slot, a favourites slot, or a home cell (nearest free
-   cell, or a folder merge over the centre of an icon).
-4. Holding at a screen edge turns the page (or scrolls the Apps screen).
-
-## Contributing
-
-Issues and pull requests are welcome. Please keep the clean-room rule: no code, images, icons,
-fonts, sounds or names copied from other launchers.
+Cove Home is not affiliated with or endorsed by any phone maker, and it contains no code, images,
+fonts or sounds from another launcher. Contributions must keep it that way; see
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 

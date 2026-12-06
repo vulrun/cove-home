@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest something Cove Home should do
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [docs/FEATURES.md](https://github.com/vulrun/cove-home/blob/main/docs/FEATURES.md) first: it may already be planned, or impossible for a downloaded launcher.
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do?
+      description: Describe the task, not only the control you imagine.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+  - type: checkboxes
+    id: cleanroom
+    attributes:
+      label: Clean-room rule
+      options:
+        - label: This doesn't ask to copy code, images, fonts, sounds or names from another launcher.
+          required: true

@@ -1,1 +1,1 @@
-New look: squircle icons, nine-app folders, a scrolling Apps screen over the blurred wallpaper, a search pill, rounded settings and bottom dialogs. Notification badges, swipe down for notifications, a work-apps tab, and support for Android 8.0 and later.
+New look: squircle icons, nine-app folders, and a scrolling Apps screen over the blurred wallpaper with search at the top, opened by a short swipe up. Rounded settings and bottom dialogs, notification badges, swipe down for notifications, multi-select, a work-apps tab, and support for Android 8.0 and later.

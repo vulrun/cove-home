@@ -1,6 +1,7 @@
 # Features
 
-Feature IDs used in code comments (H1, A3, W2 …) are listed here with their state.
+Feature IDs used in code comments (H1, A3, W2 …) are listed here with their state. For how to
+use them, see the [user guide](USER_GUIDE.md).
 
 | Mark | Meaning |
 |---|---|
