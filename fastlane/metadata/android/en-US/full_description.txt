@@ -1,0 +1,26 @@
+Cove Home is a free and open-source home screen for Android 8.0 and later.
+
+<b>Home screen</b>
+<ul>
+<li>Pages of apps and widgets on a grid you choose (4×5 up to 5×6)</li>
+<li>Edit mode: add, delete and reorder pages, choose the home page, clean up gaps</li>
+<li>Drag and drop, folders made by dropping one app on another, multi-select</li>
+<li>Lock the layout, hide apps, rename apps and colour their labels</li>
+<li>Swipe up for the Apps screen, swipe down for notifications</li>
+</ul>
+
+<b>Apps screen</b>
+<ul>
+<li>One scrolling grid over the blurred wallpaper, with search and voice search at the top</li>
+<li>A–Z or your own order, folders, and a separate tab for work apps</li>
+</ul>
+
+<b>Look</b>
+<ul>
+<li>Every icon in the same squircle shape, legacy icons on a white frame</li>
+<li>Folders that preview nine apps, in the colour and opacity you pick</li>
+<li>Notification badges as numbers or dots</li>
+</ul>
+
+<b>Privacy</b>
+Cove Home has no internet permission, no ads and no tracking. Notification access, if you allow it, is used only to count notifications for badges, on the device.

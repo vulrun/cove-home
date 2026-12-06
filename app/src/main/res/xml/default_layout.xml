@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Default layout, read on first start.
+  <favorite>: an app, found by one of
+    action="..."      an intent action (dialer, camera)
+    category="..."    a MAIN selector category (browser, messaging, gallery…)
+    package="..."     a package's launch activity
+  Positions: container="hotseat" with x, or page/x/y on the home screen.
+  <folder> holds favorites and is kept only if at least two of them are installed.
+-->
+<layout>
+    <favorite container="hotseat" x="0" action="android.intent.action.DIAL" />
+    <favorite container="hotseat" x="1" category="android.intent.category.APP_MESSAGING" />
+    <favorite container="hotseat" x="2" category="android.intent.category.APP_BROWSER" />
+    <favorite container="hotseat" x="3" action="android.media.action.STILL_IMAGE_CAMERA" />
+
+    <folder page="0" x="0" y="-1" title="@string/folder_google">
+        <favorite package="com.google.android.googlequicksearchbox" />
+        <favorite package="com.google.android.gm" />
+        <favorite package="com.google.android.apps.maps" />
+        <favorite package="com.google.android.youtube" />
+        <favorite package="com.google.android.apps.docs" />
+        <favorite package="com.google.android.apps.photos" />
+        <favorite package="com.google.android.apps.youtube.music" />
+        <favorite package="com.google.android.apps.tachyon" />
+    </folder>
+    <favorite page="0" x="1" y="-1" package="com.android.vending" />
+    <favorite page="0" x="2" y="-1" category="android.intent.category.APP_GALLERY" />
+    <favorite page="0" x="3" y="-1" action="android.settings.SETTINGS" />
+</layout>
