@@ -58,10 +58,10 @@ use them, see the [user guide](USER_GUIDE.md).
 | A4 | Clean up gaps | ✅ |
 | A5 | Folders on the Apps screen | ✅ |
 | A6 | Drag an app out to Home | ✅ |
-| A7 | Personal / Work tabs | ✅ |
+| A7 | Personal / Work tabs, under the search bar | ✅ |
 | A8 | Private space | 🔜 |
 | A10 | Locate app | ✅ |
-| A11 | Search button at the top, beside ⋮; it grows into a search bar across the top, ⋮ at its end; option to open the Apps screen with search focused | ✅ |
+| A11 | Search bar across the top with ⋮ at its end, a capsule that widens into a band across the whole top once the list scrolls under it; tap it to search; option to open the Apps screen with search focused | ✅ |
 
 ## Folders
 

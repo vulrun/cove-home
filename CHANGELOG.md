@@ -10,6 +10,8 @@ store changelog for each version is in `fastlane/metadata/android/en-US/changelo
 - *Move to folder* in select mode: pick apps, then a folder already on the Apps screen, and the
   apps move into it.
 - Labels in the select-mode bar wrap to a second line instead of being cut off.
+- The search bar is always at the top, with ⋮ at its end; tap it to search. When the list scrolls
+  under it, it widens into a band across the top. The Personal / Work switch moved under it.
 - Dropping an app in the empty space below the last row no longer cancels the drag: an app
   dragged out of a folder joins the list, and in custom order an app goes to the end.
 

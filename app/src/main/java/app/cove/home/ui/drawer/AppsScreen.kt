@@ -1,6 +1,13 @@
 package app.cove.home.ui.drawer
 
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.runtime.State
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.app.Activity
 import android.content.Intent
@@ -130,7 +137,6 @@ import app.cove.home.ui.common.AppTile
 import app.cove.home.ui.common.CoveDialog
 import app.cove.home.ui.common.DialogButton
 import app.cove.home.ui.common.FolderTile
-import app.cove.home.ui.common.GlassButton
 import app.cove.home.ui.common.Motion
 import app.cove.home.ui.common.rememberLanded
 import app.cove.home.ui.common.LocalWallpaperBlur
@@ -218,7 +224,9 @@ fun AppsScreen(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp, 
 
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val topPad = statusTop + 68.dp
+    // A11, A7: the search bar, and under it the Personal / Work switch while nothing is typed.
+    val tabsShown = hasWork && !searchOnly && ui.query.isBlank()
+    val topPad = statusTop + 68.dp + if (tabsShown) 48.dp else 0.dp
     // In select mode the action bar covers the bottom, so the last row can scroll up above it.
     val selectingApps = (ui.mode as? HomeMode.Select)?.surface == Surface.APPS
     val bottomPad = navBottom + if (selectingApps) 104.dp else 20.dp
@@ -299,17 +307,29 @@ fun AppsScreen(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp, 
             }
         }
 
+        // The other lists start from the top each time the Apps screen opens or a search starts.
+        val resultsGrid = remember(ui.query.isBlank()) { LazyGridState() }
+        val allGrid = remember(ui.drawerOpen) { LazyGridState() }
+        val workGrid = remember(ui.drawerOpen) { LazyGridState() }
+        val showWork = tabsShown && ui.drawerTab == 1
+        val shown = when {
+            ui.query.isNotBlank() -> resultsGrid
+            searchOnly -> allGrid
+            showWork -> workGrid
+            else -> grid
+        }
+
         when {
             ui.query.isNotBlank() -> SearchResults(
                 vm, ui.query, settings, iconSize, Modifier.fillMaxSize().imePadding().nestedScroll(hideKeyboard).then(fade),
-                PaddingValues(top = topPad, bottom = bottomPad),
+                PaddingValues(top = topPad, bottom = bottomPad), resultsGrid,
             )
             // Home screen only (H9): the search screen lists every app until something is typed.
             searchOnly -> AllApps(
                 vm, settings, iconSize, Modifier.fillMaxSize().nestedScroll(hideKeyboard).nestedScroll(closeConnection).then(fade),
-                PaddingValues(top = topPad, bottom = bottomPad),
+                PaddingValues(top = topPad, bottom = bottomPad), allGrid,
             )
-            hasWork && ui.drawerTab == 1 && !searching -> WorkApps(vm, settings, iconSize, Modifier.fillMaxSize().nestedScroll(closeConnection).then(fade), PaddingValues(top = topPad, bottom = bottomPad))
+            showWork -> WorkApps(vm, settings, iconSize, Modifier.fillMaxSize().nestedScroll(closeConnection).then(fade), PaddingValues(top = topPad, bottom = bottomPad), workGrid)
             else -> LazyVerticalGrid(
                 columns = GridCells.Fixed(cols),
                 state = grid,
@@ -344,7 +364,7 @@ fun AppsScreen(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp, 
             }
         }
 
-        // ---- top: Personal / Work capsule, search and ⋮; or the search bar across the whole top ----
+        // ---- top: the search bar with ⋮ at its end, and the Personal / Work switch under it ----
         val moreMenu: @Composable () -> Unit = {
             if (menu) {
                 val full = settings.layoutMode == LayoutMode.HOME_AND_APPS
@@ -360,62 +380,49 @@ fun AppsScreen(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp, 
                 )
             }
         }
-        // The search bar grows out of the search and ⋮ buttons to the full width, ⋮ inside its end.
-        val open = animateFloatAsState(if (searching) 1f else 0f, tween(260, easing = FastOutSlowInEasing), label = "searchOpen")
-        val shrinking by remember { derivedStateOf { open.value > 0f } }
-        val barShown = searching || shrinking
-        Box(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp).padding(top = 10.dp).height(46.dp)
-                .onGloballyPositioned { vm.drag.zones.addToHome = it.rootRect() },
+        // A11: at the top of the list the bar is a capsule. Once the list scrolls under it, the
+        // capsule widens into a band across the whole top, status bar included; what's inside stays
+        // put. Both are read only when drawing, so scrolling doesn't recompose the bar.
+        val c = LocalCove.current
+        val liftAt = with(density) { 12.dp.roundToPx() }
+        val scrolled by remember(shown, liftAt) {
+            derivedStateOf { shown.firstVisibleItemIndex > 0 || shown.firstVisibleItemScrollOffset > liftAt }
+        }
+        val lift = animateFloatAsState(if (scrolled) 1f else 0f, tween(220, easing = FastOutSlowInEasing), label = "barLift")
+        val open = animateFloatAsState(if (searching) 1f else 0f, tween(220, easing = FastOutSlowInEasing), label = "searchOpen")
+        Column(
+            Modifier.fillMaxWidth().drawBehind {
+                val t = lift.value
+                val inset = 12.dp.toPx() * (1 - t)
+                val top = (statusTop + 10.dp).toPx() * (1 - t)
+                val capsuleBottom = (statusTop + 56.dp).toPx()
+                val bottom = capsuleBottom + ((topPad - 4.dp).toPx() - capsuleBottom) * t
+                val r = 23.dp.toPx() * (1 - t)
+                drawRoundRect(c.glass, Offset(inset, top), Size(size.width - 2 * inset, bottom - top), CornerRadius(r))
+            }.statusBarsPadding().padding(horizontal = 12.dp).padding(top = 10.dp),
         ) {
-            val c = LocalCove.current
-            if (dragging && sess.isAppLike) {
-                // A6: dragging an app up here closes the Apps screen and places it on Home.
-                val over = sess.hover == DropHover.AddToHome
-                Box(
-                    Modifier.fillMaxSize().clip(CircleShape).background(if (over) c.glassSelected else c.glass),
-                    contentAlignment = Alignment.Center,
-                ) { Text("Drag here to add to Home screen", color = Color.White, style = CoveType.rowSummary) }
-                return@Box
-            }
-            if (!searching) {
-                Row(
-                    // Hidden while the search bar shrinks back over it.
-                    Modifier.fillMaxSize().graphicsLayer { alpha = if (open.value > 0f) 0f else 1f },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (hasWork) ProfileTabs(ui.drawerTab, Modifier.weight(1f)) { ui.drawerTab = it } else Spacer(Modifier.weight(1f))
-                    if (!dragging) {
-                        Spacer(Modifier.width(8.dp))
-                        GlassButton(Icons.Outlined.Search, "Search") { vm.openSearch() }
-                        Spacer(Modifier.width(8.dp))
-                        Box {
-                            GlassButton(Icons.Outlined.MoreVert, "More options") { menu = true }
-                            moreMenu()
-                        }
-                    }
+            Box(Modifier.fillMaxWidth().height(46.dp).onGloballyPositioned { vm.drag.zones.addToHome = it.rootRect() }) {
+                if (dragging && sess.isAppLike) {
+                    // A6: dragging an app up here closes the Apps screen and places it on Home.
+                    val over = sess.hover == DropHover.AddToHome
+                    Box(
+                        Modifier.fillMaxSize().clip(CircleShape).then(if (over) Modifier.background(c.glassSelected) else Modifier),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("Drag here to add to Home screen", color = Color.White, style = CoveType.rowSummary) }
+                } else {
+                    SearchBar(
+                        vm, searching, open, focus, closable = !searchOnly,
+                        onMic = if (canVoice) ({ runCatching { voice.launch(voiceIntent) } }) else null,
+                        more = if (dragging) null else ({
+                            Box {
+                                PillButton(Icons.Outlined.MoreVert, "More options", c.onGlass) { menu = true }
+                                moreMenu()
+                            }
+                        }),
+                    ) { q -> if (q.isNotBlank()) SystemActions.webSearch(ctx, q) }
                 }
             }
-            if (barShown) {
-                val startW = with(density) { (46.dp * 2 + 8.dp).toPx() }
-                SearchField(
-                    vm,
-                    Modifier.align(Alignment.CenterEnd).clip(CircleShape).layout { m, cs ->
-                        // Laid out at full width and revealed from the end, so nothing inside reflows.
-                        val p = m.measure(cs.copy(minWidth = cs.maxWidth))
-                        val w = (startW + (p.width - startW) * open.value).roundToInt().coerceIn(0, p.width)
-                        layout(w, p.height) { p.place(w - p.width, 0) }
-                    },
-                    focus, closable = !searchOnly,
-                    onMic = if (canVoice) ({ runCatching { voice.launch(voiceIntent) } }) else null,
-                    more = if (dragging) null else ({
-                        Box {
-                            PillButton(Icons.Outlined.MoreVert, "More options", c.onGlass) { menu = true }
-                            if (searching) moreMenu()
-                        }
-                    }),
-                ) { q -> if (q.isNotBlank()) SystemActions.webSearch(ctx, q) }
-            }
+            if (tabsShown) ProfileTabs(ui.drawerTab, Modifier.padding(top = 8.dp).fillMaxWidth().height(40.dp)) { ui.drawerTab = it }
         }
     }
 
@@ -488,22 +495,22 @@ private fun DrawerCell(vm: LauncherViewModel, e: DrawerEntry?, slot: Int, iconSi
 
 /** Every app, A–Z (the search screen in home-only mode before anything is typed). */
 @Composable
-private fun AllApps(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp, modifier: Modifier, pad: PaddingValues) {
+private fun AllApps(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp, modifier: Modifier, pad: PaddingValues, state: LazyGridState) {
     val apps = vm.appsNow
     val list = remember(apps, settings.hiddenApps, vm.overridesNow) {
         apps.values.filter { it.key !in settings.hiddenApps }.sortedBy { vm.label(it).lowercase() }
     }
-    AppGrid(vm, list, settings, iconSize, modifier, pad, dimHidden = false, animate = true) {}
+    AppGrid(vm, list, settings, iconSize, modifier, pad, state, dimHidden = false, animate = true) {}
 }
 
 /** A7: the work profile's apps, A–Z. */
 @Composable
-private fun WorkApps(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp, modifier: Modifier, pad: PaddingValues) {
+private fun WorkApps(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp, modifier: Modifier, pad: PaddingValues, state: LazyGridState) {
     val apps = vm.appsNow
     val list = remember(apps, settings.hiddenApps, vm.overridesNow) {
         apps.values.filter { it.isWork && it.key !in settings.hiddenApps }.sortedBy { vm.label(it).lowercase() }
     }
-    AppGrid(vm, list, settings, iconSize, modifier, pad, dimHidden = false, animate = true) {}
+    AppGrid(vm, list, settings, iconSize, modifier, pad, state, dimHidden = false, animate = true) {}
 }
 
 @Composable
@@ -514,13 +521,14 @@ private fun AppGrid(
     iconSize: Dp,
     modifier: Modifier,
     pad: PaddingValues,
+    state: LazyGridState,
     dimHidden: Boolean,
     animate: Boolean,
     footer: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit,
 ) {
     val view = LocalView.current
     val ctx = LocalContext.current
-    LazyVerticalGrid(GridCells.Fixed(settings.appsGrid.cols), modifier.padding(horizontal = 12.dp), contentPadding = pad) {
+    LazyVerticalGrid(GridCells.Fixed(settings.appsGrid.cols), modifier.padding(horizontal = 12.dp), state, contentPadding = pad) {
         items(list, key = { it.key }) { a: AppInfo ->
             val t = PopupTarget.SearchResult(a)
             AppTile(
@@ -543,12 +551,12 @@ private fun AppGrid(
 }
 
 @Composable
-private fun SearchResults(vm: LauncherViewModel, query: String, settings: LauncherSettings, iconSize: Dp, modifier: Modifier, pad: PaddingValues) {
+private fun SearchResults(vm: LauncherViewModel, query: String, settings: LauncherSettings, iconSize: Dp, modifier: Modifier, pad: PaddingValues, state: LazyGridState) {
     val apps = vm.appsNow
     val results = remember(query, apps, vm.overridesNow) { DrawerModel.search(apps.values, query) { vm.label(it) } }
     val ctx = LocalContext.current
     // Results change with every letter typed; animating them would only slow the list down.
-    AppGrid(vm, results, settings, iconSize, modifier, pad, dimHidden = true, animate = false) {
+    AppGrid(vm, results, settings, iconSize, modifier, pad, state, dimHidden = true, animate = false) {
         if (query.isNotBlank()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 val c = LocalCove.current
@@ -639,13 +647,16 @@ private fun PillButton(icon: ImageVector, description: String, tint: Color, icon
 }
 
 /**
- * The search bar across the top. [closable] adds a back arrow that closes the search; in
- * home-only mode the Apps screen is the search, so it has none. [more] is ⋮, at the bar's end.
+ * A11: the search bar across the top. Until it is tapped it shows only "Search apps" and ⋮ ([more]).
+ * While searching, a back arrow slides in at its start that closes the search ([closable]; in
+ * home-only mode the Apps screen is the search, so a search icon stays there instead), and voice
+ * search or Clear comes before ⋮. Its background is drawn by the header, so that it can widen.
  */
 @Composable
-private fun SearchField(
+private fun SearchBar(
     vm: LauncherViewModel,
-    modifier: Modifier,
+    searching: Boolean,
+    open: State<Float>,
     focus: FocusRequester,
     closable: Boolean,
     onMic: (() -> Unit)?,
@@ -654,34 +665,58 @@ private fun SearchField(
 ) {
     val ui = vm.ui
     val c = LocalCove.current
+    val arrowShown by remember(open) { derivedStateOf { open.value > 0f } }
     Row(
-        modifier.fillMaxHeight().clip(CircleShape).background(c.glass).padding(horizontal = 4.dp),
+        Modifier.fillMaxSize().clip(CircleShape)
+            .then(if (searching) Modifier else Modifier.clickable(onClickLabel = "Search", role = Role.Button) { vm.openSearch() })
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (closable) {
-            PillButton(Icons.AutoMirrored.Outlined.ArrowBack, "Close search", c.onGlass) { vm.closeSearch() }
+            // Laid out at full size and uncovered as the slot widens, so nothing inside reflows.
+            Box(
+                Modifier.clipToBounds().layout { m, _ ->
+                    val full = 44.dp.roundToPx()
+                    val rest = 12.dp.roundToPx()
+                    val p = m.measure(Constraints.fixed(full, 40.dp.roundToPx()))
+                    val w = (rest + (full - rest) * open.value).roundToInt()
+                    layout(w, p.height) { p.placeRelative(w - full, 0) }
+                }.graphicsLayer { alpha = open.value },
+            ) {
+                if (arrowShown) PillButton(Icons.AutoMirrored.Outlined.ArrowBack, "Close search", c.onGlass) { vm.closeSearch() }
+            }
         } else {
             Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                 Icon(Icons.Outlined.Search, null, tint = c.onGlassSecondary, modifier = Modifier.size(22.dp))
             }
+            Spacer(Modifier.width(4.dp))
         }
-        Spacer(Modifier.width(4.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (ui.query.isEmpty()) Text("Search apps", color = c.onGlassSecondary, fontSize = 17.sp, maxLines = 1)
-            BasicTextField(
-                value = ui.query,
-                onValueChange = { ui.query = it },
-                singleLine = true,
-                textStyle = TextStyle(color = Color.White, fontSize = 17.sp),
-                cursorBrush = SolidColor(c.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onSubmit(ui.query) }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Search apps" },
-            )
+            if (ui.query.isEmpty()) {
+                Text(
+                    "Search apps", color = c.onGlassSecondary, fontSize = 17.sp, maxLines = 1,
+                    // While searching, the field below says it.
+                    modifier = if (searching) Modifier.clearAndSetSemantics {} else Modifier,
+                )
+            }
+            if (searching) {
+                BasicTextField(
+                    value = ui.query,
+                    onValueChange = { ui.query = it },
+                    singleLine = true,
+                    textStyle = TextStyle(color = Color.White, fontSize = 17.sp),
+                    cursorBrush = SolidColor(c.accent),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onSubmit(ui.query) }),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Search apps" },
+                )
+            }
         }
-        when {
-            ui.query.isNotEmpty() -> PillButton(Icons.Outlined.Close, "Clear", c.onGlassSecondary, 20.dp) { ui.query = "" }
-            onMic != null -> PillButton(Icons.Outlined.Mic, "Voice search", c.onGlassSecondary, onClick = onMic)
+        if (searching) {
+            when {
+                ui.query.isNotEmpty() -> PillButton(Icons.Outlined.Close, "Clear", c.onGlassSecondary, 20.dp) { ui.query = "" }
+                onMic != null -> PillButton(Icons.Outlined.Mic, "Voice search", c.onGlassSecondary, onClick = onMic)
+            }
         }
         more?.invoke()
     }

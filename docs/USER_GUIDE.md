@@ -87,7 +87,8 @@ Open it by swiping up on Home, or with the Apps button if you
 [turned it on](SETTINGS.md#show-apps-screen-button-on-home-screen). Close it with Back, the Home
 button, or by pulling down when the list is at the top.
 
-At the top are the **search** button and the **⋮** menu:
+At the top is the **search bar**, with the **⋮** menu at its end. When you scroll the list, the
+bar widens into a band across the top of the screen.
 
 | ⋮ menu item | What it does |
 |---|---|
@@ -101,8 +102,8 @@ At the top are the **search** button and the **⋮** menu:
 before apps. Apps inside folders follow the same order. *Custom order* keeps apps where you drag
 them; when you switch to it, it starts from the order on screen.
 
-**Work apps.** If your phone has a work profile, a **Personal / Work** switch appears at the top.
-Work apps have their own tab.
+**Work apps.** If your phone has a work profile, a **Personal / Work** switch appears under the
+search bar. Work apps have their own tab.
 
 **New apps** go onto the Apps screen, and onto the Home screen as well if
 [Add new apps to Home screen](SETTINGS.md#add-new-apps-to-home-screen) is on.
@@ -111,8 +112,8 @@ Work apps have their own tab.
 
 ![Search](../fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg)
 
-Tap the search button on the Apps screen. It grows into a search bar across the top, with ⋮ still
-at its end. To have the keyboard come up every time the Apps screen opens, turn on
+Tap the search bar at the top of the Apps screen. A back arrow appears at its start, and the
+microphone before ⋮. To have the keyboard come up every time the Apps screen opens, turn on
 [Focus search when Apps screen opens](SETTINGS.md#focus-search-when-apps-screen-opens).
 
 How apps are matched:
