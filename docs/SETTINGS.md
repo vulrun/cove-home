@@ -16,35 +16,7 @@ Settings are listed here in the order they appear. Changes apply straight away.
 A card at the top, shown only while another app is the default home app. **Set as default** asks
 Android to make Cove Home the default. Until you do, the Home button opens your old launcher.
 
-## Look
-
-### App size on Home and Apps screens
-
-A slider with five steps, from 80% to 120% of the normal icon size. Default: the middle step
-(100%). The preview above it shows the result.
-
-### Show app labels on Home screen
-
-Shows app names under icons on the Home screen. Default: **on**. Apps screen labels are always
-shown.
-
-### Show labels for widgets
-
-Shows each widget's name under it. Default: **off**.
-
-### App icon shape
-
-![Icon shape](../fastlane/metadata/android/en-US/images/phoneScreenshots/8.jpg)
-
-Every app icon, folder and highlight uses the same outline.
-
-- **Square**, **Rounded**, **Squircle** and **Circle** presets.
-- **Corner roundness**: a slider in eleven steps, from square to circle.
-
-Default: **Squircle**. Icons that are already a filled square or circle are stretched to fill the
-shape; icons that are just a logo sit on a white plate.
-
-## Layout
+## Home screen
 
 ### Home screen layout
 
@@ -61,17 +33,43 @@ The settings marked *Home and Apps screens only* below are hidden in Home screen
 **4×6**. Items move to fit when the grid changes. The favourites row has as many slots as the
 grid has columns.
 
+### Show app labels on Home screen
+
+Shows app names under icons on the Home screen. Default: **on**. Apps screen labels are always
+shown.
+
+### Show labels for widgets
+
+Shows each widget's name under it. Default: **off**.
+
+### Show Apps screen button on Home screen
+
+*Home and Apps screens only.* Puts an **Apps** icon on the Home screen that opens the Apps screen.
+Default: **off**. You can move or remove it like any icon.
+
+### Add new apps to Home screen
+
+*Home and Apps screens only.* Newly installed apps also get an icon on the Home screen, in the
+first free cell. Default: **on**. (In Home screen only mode, new apps always go on the Home
+screen.)
+
+### Lock Home screen layout
+
+Stops items on the Home screen from being moved, removed or added, and hides those options from
+long-press menus. If you try anyway, Cove Home tells you the layout is locked. Default: **off**.
+
+### Swipe down for notification panel
+
+A downward swipe on the Home screen opens the notification panel. Default: **on**.
+
+## Apps screen
+
+In Home screen only mode this group is called *Search screen* and holds only the background.
+
 ### Apps screen grid
 
 *Home and Apps screens only.* **4**, **5** or **6** columns. Default: **4**. The Apps screen
 scrolls, so there is no row count.
-
-### Folder grid
-
-The grid of an open folder: **3×3**, **3×4**, **4×4**, **4×5**, **5×5**, **5×6**, **6×6**,
-**6×7** or **7×7**. Default: **3×4**. Folders with more apps get more pages.
-
-## Apps screen
 
 ### Sort apps
 
@@ -89,31 +87,59 @@ Apps inside folders follow the same order.
 *Home and Apps screens only.* The keyboard comes up, ready to type, every time the Apps screen
 opens. Default: **off**.
 
-## Home screen
+### Apps screen background
 
-### Show Apps screen button on Home screen
+How the wallpaper looks behind the Apps screen (in Home screen only mode, the search screen). A
+preview at the top shows the Apps screen in miniature, with your apps. Android doesn't let a
+launcher read the wallpaper picture, so the preview paints a stand-in in your wallpaper's colours.
 
-*Home and Apps screens only.* Puts an **Apps** icon on the Home screen that opens the Apps screen.
-Default: **off**. You can move or remove it like any icon.
+- **Blur**: how much the wallpaper is blurred, 0% to 100%. Default: **100%**. Some phones can't
+  blur behind an app, and battery saver can turn it off; then this is greyed out and the shade is
+  drawn darker so labels stay readable.
+- **Colour**: the tint over the wallpaper: black (the default) or one of nine deep colours.
+- **Shade**: how strong the tint is, 0% to 100%. Default: **25%**.
+- **Edge fade**: how much deeper the tint gets at the top and bottom, 0% to 50%. Default: **20%**.
+- **Reset to default** puts all four back.
 
-### Lock Home screen layout
+## Folders
 
-Stops items on the Home screen from being moved, removed or added, and hides those options from
-long-press menus. If you try anyway, Cove Home tells you the layout is locked. Default: **off**.
+### Folder grid
 
-### Add new apps to Home screen
+The grid of an open folder: **3×3**, **3×4**, **4×4**, **4×5**, **5×5**, **5×6**, **6×6**,
+**6×7** or **7×7**. Default: **3×4**. Folders with more apps get more pages. Icons in an open
+folder are the size of the icons on its screen (the Apps screen or the Home screen), and smaller
+when the grid has too many columns for that.
 
-*Home and Apps screens only.* Newly installed apps also get an icon on the Home screen, in the
-first free cell. Default: **on**. (In Home screen only mode, new apps always go on the Home
-screen.)
+### Folder style
 
-### Hide apps on Home and Apps screens
+The colour and opacity of every folder that you haven't given a colour of its own (with the
+palette button in an open folder). A preview at the top shows a folder closed, on the Home screen,
+and open.
 
-A list of apps with a search box; tick the ones to hide. Hidden apps disappear from the Home
-screen, the Apps screen and folders, but search still finds them. The row shows how many are
-hidden. (In Home screen only mode it is called *Hide apps on Home screen*.)
+- **Colour**: Cove's grey (the default) or one of ten colours.
+- **Opacity**: a slider from 0% to 100%, in steps of 10%. Default: **100%**.
+- **Reset to default** goes back to grey at 100%.
 
-## Notifications and behaviour
+A folder with its own colour keeps it; choose **Default** in its colour dialog to make it follow
+this style again.
+
+## App icons
+
+### Icon size and shape
+
+![Icon shape](../fastlane/metadata/android/en-US/images/phoneScreenshots/8.jpg)
+
+How big app icons are and the outline they share. A preview at the top shows two rows of the Home
+screen, with your apps and a folder, at the size and in the shape you are choosing. The row on the
+main page shows the current size and shape.
+
+- **Size**: a slider with five steps, from 80% to 120% of the normal icon size, on the Home and
+  Apps screens. Default: **100%**.
+- **Shape**: every app icon, folder and highlight uses the same outline. Pick a **Square**,
+  **Rounded**, **Squircle** or **Circle** preset, or set **Corner roundness**, a slider in eleven
+  steps from square to circle. Default: **Squircle**. Icons that are already a filled square or
+  circle are stretched to fill the shape; icons that are just a logo sit on a white plate.
+- **Reset to default** goes back to 100% and Squircle.
 
 ### App icon badges
 
@@ -126,19 +152,23 @@ Tap the row's text to choose the badge style:
 - **Number** (default): how many notifications the app has.
 - **Dot**: just that it has some.
 
-### Swipe down for notification panel
+### Hide apps on Home and Apps screens
 
-A downward swipe on the Home screen opens the notification panel. Default: **on**.
+A list of apps with a search box; tick the ones to hide. Hidden apps disappear from the Home
+screen, the Apps screen and folders, but search still finds them. The row shows how many are
+hidden. (In Home screen only mode it is called *Hide apps on Home screen*.)
+
+## General
+
+### Default home app
+
+Shows whether Cove Home is the default home app. Tap to choose a different one.
 
 ### Rotate to landscape mode
 
 Lets the Home and Apps screens turn sideways with the phone. Default: **off**.
 
-## Default home app, backup and about
-
-### Default home app
-
-Shows whether Cove Home is the default home app. Tap to choose a different one.
+## Backup
 
 ### Export layout
 
@@ -151,6 +181,6 @@ restored, because their IDs belong to this phone.
 Replaces the current layout with one from an exported file. Cove Home tells you how many widgets
 need to be added again.
 
-### About Home screen
+## About Home screen
 
 Cove Home's version.

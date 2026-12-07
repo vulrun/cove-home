@@ -70,6 +70,8 @@ class LauncherUi {
     var searchFocus by mutableStateOf(false)
     var query by mutableStateOf("")
     var openFolderId by mutableStateOf<Long?>(null)
+    /** D2: where the open folder's tile is, in root coordinates, for it to grow from and shrink into. */
+    var folderOrigin by mutableStateOf<Rect?>(null)
     var popup by mutableStateOf<PopupState?>(null)
     var dialog by mutableStateOf<DialogState?>(null)
     var selection by mutableStateOf<Set<String>>(emptySet())

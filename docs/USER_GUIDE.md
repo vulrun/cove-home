@@ -81,7 +81,8 @@ picker.
 
 The Apps screen lists every app on one vertically scrolling grid over the blurred wallpaper. On
 phones that can't blur behind a window (see [Troubleshooting](TROUBLESHOOTING.md#the-apps-screen-isnt-blurred)),
-it uses a darker shade instead.
+it uses a darker shade instead. Set the blur, tint and shade in
+[Apps screen background](SETTINGS.md#apps-screen-background).
 
 Open it by swiping up on Home, or with the Apps button if you
 [turned it on](SETTINGS.md#show-apps-screen-button-on-home-screen). Close it with Back, the Home
@@ -93,14 +94,14 @@ bar widens into a band across the top of the screen.
 | ⋮ menu item | What it does |
 |---|---|
 | Select | Starts [selecting several items](#selecting-several-items) |
-| Sort | Custom order or Alphabetical; for Alphabetical, *Folders first* and *Case-sensitive* |
 | Clean up pages | Removes gaps between apps (custom order only) |
 | Settings | Opens Cove Home's settings |
 
-**Sorting.** *Alphabetical* (the default) sorts by name, ignoring case unless you turn on
-*Case-sensitive* (then capitals come first: "Zoom" before "eBay"). *Folders first* puts folders
-before apps. Apps inside folders follow the same order. *Custom order* keeps apps where you drag
-them; when you switch to it, it starts from the order on screen.
+**Sorting.** Choose the order in settings, under [Sort apps](SETTINGS.md#sort-apps).
+*Alphabetical* (the default) sorts by name, ignoring case unless you turn on *Case-sensitive*
+(then capitals come first: "Zoom" before "eBay"). *Folders first* puts folders before apps. Apps
+inside folders follow the same order. *Custom order* keeps apps where you drag them; when you
+switch to it, it starts from the order on screen.
 
 **Work apps.** If your phone has a work profile, a **Personal / Work** switch appears under the
 search bar. Work apps have their own tab.
@@ -140,7 +141,8 @@ category (for example *Games*) when they share one, otherwise *Folder*.
 
 **Open a folder** by tapping it. At the top of an open folder:
 
-- the **palette** button sets its colour and opacity;
+- the **palette** button sets its colour and opacity (folders you don't colour follow
+  [Folder style](SETTINGS.md#folder-style));
 - tap the **name** to rename it;
 - the **+** button adds apps from a list.
 
@@ -286,8 +288,8 @@ Cove Home only counts notifications. It doesn't keep or send them anywhere; see
   own.
 - **Hide apps:** settings → **Hide apps on Home and Apps screens**. Hidden apps disappear from the
   Home screen, the Apps screen and folders, but search still finds them. They stay installed.
-- **Icon size and shape:** at the top of settings, the size slider and the icon shape card
-  (Square, Rounded, Squircle, Circle, or the roundness slider). The previews update as you move
+- **Icon size and shape:** settings → **Icon size and shape**: the size slider, and the shape
+  (Square, Rounded, Squircle, Circle, or the roundness slider). The preview updates as you move
   them.
 - **Lock the layout:** settings → **Lock Home screen layout** stops items from being moved,
   removed or added on the Home screen.

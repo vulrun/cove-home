@@ -64,6 +64,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import app.cove.home.ui.common.appsShadeBrush
 import app.cove.home.ui.common.CoveSwitch
 import kotlin.math.abs
 import androidx.compose.material3.Icon
@@ -174,12 +175,11 @@ fun AppsScreen(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp, 
     val dragging = sess?.started == true
     val ctx = LocalContext.current
     var menu by remember { mutableStateOf(false) }
-    var sortDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(ui.drawerOpen, ui.searchFocus) {
         if (ui.drawerOpen && ui.searchFocus) { delay(50); runCatching { focus.requestFocus() }; keyboard?.show() }
         if (!ui.drawerOpen || !ui.searchFocus) { focusManager.clearFocus(); keyboard?.hide() }
-        if (!ui.drawerOpen) { menu = false; sortDialog = false; grid.scrollToItem(0); ui.drawerTab = 0 }
+        if (!ui.drawerOpen) { menu = false; grid.scrollToItem(0); ui.drawerTab = 0 }
     }
 
     val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -231,15 +231,11 @@ fun AppsScreen(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp, 
     val selectingApps = (ui.mode as? HomeMode.Select)?.surface == Surface.APPS
     val bottomPad = navBottom + if (selectingApps) 104.dp else 20.dp
 
-    // Over the blurred wallpaper, a shade that is a little deeper under the top bar and at the
-    // bottom edge; where the wallpaper can't be blurred, the same shade, darker.
-    val blurred = LocalWallpaperBlur.current?.supported == true
-    val shade = remember(blurred) {
-        val (edge, mid) = if (blurred) 0.44f to 0.24f else 0.74f to 0.58f
-        Brush.verticalGradient(
-            0f to Color.Black.copy(alpha = edge), 0.2f to Color.Black.copy(alpha = mid),
-            0.72f to Color.Black.copy(alpha = mid), 1f to Color.Black.copy(alpha = edge - 0.06f),
-        )
+    // A12: a shade over the blurred wallpaper, a little deeper under the top bar and at the bottom
+    // edge, as set in "Apps screen background"; darker where the wallpaper can't be blurred.
+    val canBlur = LocalWallpaperBlur.current?.supported == true
+    val shade = remember(canBlur, settings.appsShadeColor, settings.appsShade, settings.appsEdgeFade) {
+        appsShadeBrush(settings.appsShadeColor, settings.appsShade, settings.appsEdgeFade, canBlur)
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(shade)) {
         val cols = settings.appsGrid.cols
@@ -370,11 +366,9 @@ fun AppsScreen(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp, 
                 val full = settings.layoutMode == LayoutMode.HOME_AND_APPS
                 DrawerMenu(
                     select = full && !searching,
-                    sort = full,
                     cleanUp = full && custom && !searching,
                     onDismiss = { menu = false },
                     onSelect = { menu = false; ui.mode = HomeMode.Select(Surface.APPS); ui.selection = emptySet() },
-                    onSort = { menu = false; sortDialog = true },
                     onCleanUp = { menu = false; ui.dialog = DialogState.CleanUp(Surface.APPS) },
                     onSettings = { menu = false; SystemActions.settings(ctx) },
                 )
@@ -425,13 +419,6 @@ fun AppsScreen(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp, 
             if (tabsShown) ProfileTabs(ui.drawerTab, Modifier.padding(top = 8.dp).fillMaxWidth().height(40.dp)) { ui.drawerTab = it }
         }
     }
-
-    if (sortDialog) {
-        AppsSortDialog(
-            settings.drawerSort, settings.drawerFoldersFirst, settings.drawerCaseSensitive,
-            onSort = vm::setDrawerSort, onFoldersFirst = vm::setDrawerFoldersFirst, onCaseSensitive = vm::setDrawerCaseSensitive,
-        ) { sortDialog = false }
-    }
 }
 
 /** One cell of the Apps grid: an app, a folder or a gap, with the drop highlight while dragging. */
@@ -479,7 +466,7 @@ private fun DrawerCell(vm: LauncherViewModel, e: DrawerEntry?, slot: Int, iconSi
                 FolderTile(
                     e.apps, e.label, e.folder.color, e.folder.opacity, iconSize, true,
                     mod.launcherItem(
-                        onTap = { if (!vm.onTapSelectable(selKey)) vm.openFolder(e.folder.id) },
+                        onTap = { b -> if (!vm.onTapSelectable(selKey)) vm.openFolder(e.folder.id, b) },
                         onLongPress = { b, p -> vm.onLongPress(t, DragPayload.Drawer(null, e.folder), DragSource.DRAWER, b, p, e.apps.firstOrNull()?.icon, e.label) },
                     ).clearAndSetSemantics {
                         contentDescription = "Folder ${e.label}, ${e.apps.size} apps"
@@ -599,15 +586,13 @@ private fun ProfileTabs(selected: Int, modifier: Modifier, onSelect: (Int) -> Un
     }
 }
 
-/** The ⋮ menu of the Apps screen; while searching it keeps only what still applies. */
+/** The ⋮ menu of the Apps screen; while searching it keeps only what still applies. Sorting is in settings. */
 @Composable
 private fun DrawerMenu(
     select: Boolean,
-    sort: Boolean,
     cleanUp: Boolean,
     onDismiss: () -> Unit,
     onSelect: () -> Unit,
-    onSort: () -> Unit,
     onCleanUp: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -630,7 +615,6 @@ private fun DrawerMenu(
                 )
             }
             if (select) Item("Select", onSelect)
-            if (sort) Item("Sort", onSort)
             if (cleanUp) Item("Clean up pages", onCleanUp)
             Item("Settings", onSettings)
         }

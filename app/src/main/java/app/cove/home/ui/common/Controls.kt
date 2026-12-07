@@ -59,6 +59,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.role
@@ -66,6 +67,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
@@ -176,6 +178,16 @@ fun CoveCheck(checked: Boolean, modifier: Modifier = Modifier) {
     ) {
         if (checked) Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(16.dp))
     }
+}
+
+/** The name of a group of settings cards, in line with the rows' text. */
+@Composable
+fun SectionHeader(title: String) {
+    val c = LocalCove.current
+    Text(
+        title, style = CoveType.rowSummary, fontWeight = FontWeight.SemiBold, color = c.textSecondary,
+        modifier = Modifier.fillMaxWidth().padding(start = 34.dp, end = 34.dp, top = 18.dp, bottom = 4.dp).semantics { heading() },
+    )
 }
 
 /** A rounded card holding a group of rows. */

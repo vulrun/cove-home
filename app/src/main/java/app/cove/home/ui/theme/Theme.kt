@@ -100,6 +100,12 @@ val LocalCove = staticCompositionLocalOf { DarkCove }
 /** The outline of icons, folders and icon highlights, from the "App icon shape" setting. */
 val LocalIconShape = staticCompositionLocalOf { IconShape.Default }
 
+/** D4, D11: a folder's colour (ARGB; null is Cove's grey) and opacity, 0–1. */
+data class FolderStyle(val color: Int?, val opacity: Float)
+
+/** D11: the style of folders that have none of their own, from the "Folder style" setting. */
+val LocalFolderStyle = staticCompositionLocalOf { FolderStyle(null, 1f) }
+
 /** Text styles used across the launcher. The system font is used; no font is bundled. */
 object CoveType {
     val largeTitle = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Bold, lineHeight = 40.sp)
@@ -131,9 +137,10 @@ fun CoveTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> 
         error = c.danger,
     )
     val ctx = LocalContext.current
-    val roundness = remember(ctx) { (ctx.applicationContext as? CoveApp)?.settings?.state }
-        ?.collectAsState()?.value?.iconRoundness ?: IconShape.DEFAULT_ROUNDNESS
-    CompositionLocalProvider(LocalCove provides c, LocalIconShape provides IconShape.of(roundness)) {
+    val settings = remember(ctx) { (ctx.applicationContext as? CoveApp)?.settings?.state }?.collectAsState()?.value
+    val roundness = settings?.iconRoundness ?: IconShape.DEFAULT_ROUNDNESS
+    val folder = settings?.let { FolderStyle(it.folderColor, it.folderOpacity) } ?: FolderStyle(null, 1f)
+    CompositionLocalProvider(LocalCove provides c, LocalIconShape provides IconShape.of(roundness), LocalFolderStyle provides folder) {
         MaterialTheme(colorScheme = scheme, typography = Typography(), content = content)
     }
 }
@@ -181,4 +188,10 @@ object Palette {
 
     /** Folder tile and panel colour when the user hasn't picked one. */
     val folderDefault = Color(0xFF1E1E20)
+
+    /** A12: shade colours for the Apps screen, all deep enough for white labels. Black is the default. */
+    val appsShade = listOf(
+        0xFF000000, 0xFF26262B, 0xFF0B1A33, 0xFF16336B, 0xFF0D3B3E, 0xFF143A26,
+        0xFF2B1A4A, 0xFF431A3C, 0xFF4A1717, 0xFF3D2A1A,
+    ).map { it.toInt() }
 }

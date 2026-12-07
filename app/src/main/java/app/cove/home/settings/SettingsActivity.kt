@@ -11,10 +11,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,7 +20,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,8 +44,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -61,10 +56,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.cove.home.BuildConfig
 import app.cove.home.cove
@@ -75,31 +68,28 @@ import app.cove.home.data.settings.LauncherSettings
 import app.cove.home.data.settings.LayoutMode
 import app.cove.home.system.Badges
 import app.cove.home.system.SystemActions
-import app.cove.home.ui.common.AppTile
 import app.cove.home.ui.common.CardGroup
 import app.cove.home.ui.common.CoveCheck
 import app.cove.home.ui.common.CoveDialog
-import app.cove.home.ui.common.CoveSlider
 import app.cove.home.ui.common.DialogButton
 import app.cove.home.ui.common.PrefRow
 import app.cove.home.ui.common.RadioRow
 import app.cove.home.ui.common.RowDivider
+import app.cove.home.ui.common.SectionHeader
 import app.cove.home.ui.common.SplitSwitchRow
 import app.cove.home.ui.common.SquircleIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import app.cove.home.ui.common.SwitchRow
 import app.cove.home.ui.common.UnderlineField
 import app.cove.home.ui.drawer.AppsSortDialog
+import app.cove.home.ui.drawer.applyDrawerSort
 import app.cove.home.ui.drawer.DrawerModel
 import app.cove.home.ui.theme.CoveTheme
 import app.cove.home.ui.theme.CoveType
 import app.cove.home.ui.theme.LocalCove
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.DateFormat
-import java.util.Date
 
 /** "Home screen settings". */
 class SettingsActivity : ComponentActivity() {
@@ -110,7 +100,7 @@ class SettingsActivity : ComponentActivity() {
     }
 }
 
-private enum class Page { MAIN, HIDE_APPS, BADGES }
+private enum class Page { MAIN, HIDE_APPS, BADGES, ICONS, FOLDER_STYLE, APPS_BACKGROUND }
 
 @Composable
 private fun SettingsScreen(onExit: () -> Unit) {
@@ -163,6 +153,11 @@ private fun SettingsScreen(onExit: () -> Unit) {
     BackHandler(page != Page.MAIN) { page = Page.MAIN }
     LaunchedEffect(page) { choice = null }
     val homeAndApps = s.layoutMode == LayoutMode.HOME_AND_APPS
+    // Real apps for the previews, A–Z.
+    val allApps = app.apps.apps.collectAsState().value
+    val previewApps = remember(allApps) { allApps.values.filter { !it.isWork }.sortedBy { it.label.lowercase() } }
+    // In Home screen only mode the Apps screen is the search screen (H9).
+    val appsBackgroundTitle = if (homeAndApps) "Apps screen background" else "Search screen background"
 
     when (page) {
         Page.HIDE_APPS -> HideApps(s, onBack = { page = Page.MAIN }) { key, hide -> scope.launch { repo.setHidden(key, hide) } }
@@ -170,6 +165,16 @@ private fun SettingsScreen(onExit: () -> Unit) {
             if (on && !badgeAccess) Badges.requestAccess(ctx)
             scope.launch { repo.setBadges(on) }
         }) { numbers -> scope.launch { repo.setBadgeNumbers(numbers) } }
+        Page.ICONS -> IconsPage(
+            s, previewApps, onBack = { page = Page.MAIN },
+            onScale = { v -> scope.launch { repo.setIconScale(v) } },
+        ) { v -> scope.launch { repo.setIconRoundness(v) } }
+        Page.FOLDER_STYLE -> FolderStylePage(s, previewApps, onBack = { page = Page.MAIN }) { color, opacity ->
+            scope.launch { repo.setFolderStyle(color, opacity) }
+        }
+        Page.APPS_BACKGROUND -> AppsBackgroundPage(s, previewApps, appsBackgroundTitle, onBack = { page = Page.MAIN }) { blur, color, shade, edge ->
+            scope.launch { repo.setAppsBackground(blur, color, shade, edge) }
+        }
         Page.MAIN -> SettingsPage("Home screen", onBack = onExit) {
             if (!isDefault) {
                 item {
@@ -180,50 +185,18 @@ private fun SettingsScreen(onExit: () -> Unit) {
                     ) { runCatching { roleRequest.launch(SystemActions.homeRoleIntent(ctx)) } }
                 }
             }
-            item {
-                StyleCard(
-                    s,
-                    onScale = { v -> scope.launch { repo.setIconScale(v) } },
-                    onLabels = { v -> scope.launch { repo.setShowLabels(v) } },
-                    onWidgetLabels = { v -> scope.launch { repo.setShowWidgetLabels(v) } },
-                )
-            }
-            item {
-                val apps = app.apps.apps.collectAsState().value.values.filter { !it.isWork }.sortedBy { it.label.lowercase() }
-                IconShapeCard(s.iconRoundness, apps) { v -> scope.launch { repo.setIconRoundness(v) } }
-            }
+            // Grouped by where each setting acts: the Home screen, the Apps screen, folders, every
+            // app icon, then the launcher as a whole.
+            item { SectionHeader("Home screen") }
             item {
                 CardGroup {
                     PrefRow("Home screen layout", if (homeAndApps) "Home and Apps screens" else "Home screen only") { choice = "layout" }
                     RowDivider()
                     PrefRow("Home screen grid", s.homeGrid.label) { choice = "home" }
-                    if (homeAndApps) {
-                        RowDivider()
-                        PrefRow("Apps screen grid", s.appsGrid.columnsLabel) { choice = "apps" }
-                    }
                     RowDivider()
-                    PrefRow("Folder grid", s.folderGrid.label) { choice = "folder" }
-                }
-            }
-            if (homeAndApps) {
-                item {
-                    // A3, H22: how the Apps screen is sorted and whether it opens with search.
-                    val sortSummary = when (s.drawerSort) {
-                        DrawerSort.CUSTOM -> "Custom order"
-                        DrawerSort.ALPHABETICAL -> buildList {
-                            add("Alphabetical")
-                            if (s.drawerFoldersFirst) add("folders first")
-                            if (s.drawerCaseSensitive) add("case-sensitive")
-                        }.joinToString(", ")
-                    }
-                    CardGroup {
-                        PrefRow("Sort apps", sortSummary) { choice = "sort" }
-                        RowDivider()
-                        SwitchRow(
-                            "Focus search when Apps screen opens", "The keyboard comes up, ready to type",
-                            checked = s.searchOnOpen,
-                        ) { scope.launch { repo.setSearchOnOpen(it) } }
-                    }
+                    SwitchRow("Show app labels on Home screen", checked = s.showLabels) { scope.launch { repo.setShowLabels(it) } }
+                    RowDivider()
+                    SwitchRow("Show labels for widgets", checked = s.showWidgetLabels) { scope.launch { repo.setShowWidgetLabels(it) } }
                 }
             }
             item {
@@ -231,21 +204,55 @@ private fun SettingsScreen(onExit: () -> Unit) {
                     if (homeAndApps) {
                         SwitchRow("Show Apps screen button on Home screen", checked = s.appsButton) { scope.launch { repo.setAppsButton(it) } }
                         RowDivider()
+                        SwitchRow("Add new apps to Home screen", checked = s.addNewApps) { scope.launch { repo.setAddNewApps(it) } }
+                        RowDivider()
                     }
                     SwitchRow("Lock Home screen layout", checked = s.lockLayout) { scope.launch { repo.setLockLayout(it) } }
-                    if (homeAndApps) {
-                        RowDivider()
-                        SwitchRow("Add new apps to Home screen", checked = s.addNewApps) { scope.launch { repo.setAddNewApps(it) } }
-                    }
                     RowDivider()
-                    PrefRow(
-                        if (homeAndApps) "Hide apps on Home and Apps screens" else "Hide apps on Home screen",
-                        if (s.hiddenApps.isEmpty()) null else "${s.hiddenApps.size} hidden",
-                    ) { page = Page.HIDE_APPS }
+                    SwitchRow("Swipe down for notification panel", checked = s.swipeDownNotifications) { scope.launch { repo.setSwipeDownNotifications(it) } }
                 }
             }
+            // In Home screen only mode the Apps screen is the search screen (H9): only its background applies.
+            item { SectionHeader(if (homeAndApps) "Apps screen" else "Search screen") }
             item {
                 CardGroup {
+                    if (homeAndApps) {
+                        PrefRow("Apps screen grid", s.appsGrid.columnsLabel) { choice = "apps" }
+                        RowDivider()
+                        // A3: how the Apps screen is sorted.
+                        val sortSummary = when (s.drawerSort) {
+                            DrawerSort.CUSTOM -> "Custom order"
+                            DrawerSort.ALPHABETICAL -> buildList {
+                                add("Alphabetical")
+                                if (s.drawerFoldersFirst) add("folders first")
+                                if (s.drawerCaseSensitive) add("case-sensitive")
+                            }.joinToString(", ")
+                        }
+                        PrefRow("Sort apps", sortSummary) { choice = "sort" }
+                        RowDivider()
+                        // H22: open with the keyboard up.
+                        SwitchRow(
+                            "Focus search when Apps screen opens", "The keyboard comes up, ready to type",
+                            checked = s.searchOnOpen,
+                        ) { scope.launch { repo.setSearchOnOpen(it) } }
+                        RowDivider()
+                    }
+                    AppsBackgroundRow(s, appsBackgroundTitle) { page = Page.APPS_BACKGROUND }
+                }
+            }
+            item { SectionHeader("Folders") }
+            item {
+                CardGroup {
+                    PrefRow("Folder grid", s.folderGrid.label) { choice = "folder" }
+                    RowDivider()
+                    FolderStyleRow(s) { page = Page.FOLDER_STYLE }
+                }
+            }
+            item { SectionHeader("App icons") }
+            item {
+                CardGroup {
+                    IconsRow(s, previewApps.firstOrNull()) { page = Page.ICONS }
+                    RowDivider()
                     SplitSwitchRow(
                         "App icon badges",
                         when {
@@ -261,17 +268,25 @@ private fun SettingsScreen(onExit: () -> Unit) {
                         scope.launch { repo.setBadges(on) }
                     }
                     RowDivider()
-                    SwitchRow("Swipe down for notification panel", checked = s.swipeDownNotifications) { scope.launch { repo.setSwipeDownNotifications(it) } }
-                    RowDivider()
-                    SwitchRow("Rotate to landscape mode", checked = s.allowRotation) { scope.launch { repo.setAllowRotation(it) } }
+                    PrefRow(
+                        if (homeAndApps) "Hide apps on Home and Apps screens" else "Hide apps on Home screen",
+                        if (s.hiddenApps.isEmpty()) null else "${s.hiddenApps.size} hidden",
+                    ) { page = Page.HIDE_APPS }
                 }
             }
+            item { SectionHeader("General") }
             item {
                 CardGroup {
                     PrefRow("Default home app", if (isDefault) "Cove Home is your home app" else "Not set") {
                         runCatching { roleRequest.launch(SystemActions.homeRoleIntent(ctx)) }
                     }
                     RowDivider()
+                    SwitchRow("Rotate to landscape mode", checked = s.allowRotation) { scope.launch { repo.setAllowRotation(it) } }
+                }
+            }
+            item { SectionHeader("Backup") }
+            item {
+                CardGroup {
                     PrefRow("Export layout", "Save the Home screen layout to a file", summaryAccent = false) { exporter.launch("cove-home-layout.json") }
                     RowDivider()
                     PrefRow("Import layout", "Replace the Home screen layout with one from a file", summaryAccent = false) {
@@ -280,6 +295,7 @@ private fun SettingsScreen(onExit: () -> Unit) {
                 }
             }
             item {
+                Spacer(Modifier.height(12.dp))
                 CardGroup { PrefRow("About Home screen") { choice = "about" } }
             }
         }
@@ -296,7 +312,7 @@ private fun SettingsScreen(onExit: () -> Unit) {
         "folder" -> GridPickerDialog("Folder grid", GridKind.FOLDER, GridSize.FOLDER_PRESETS, s.folderGrid, { it.label }, close) { scope.launch { repo.setFolderGrid(it) } }
         "sort" -> AppsSortDialog(
             s.drawerSort, s.drawerFoldersFirst, s.drawerCaseSensitive,
-            onSort = { v -> scope.launch { repo.setDrawerSort(v) } },
+            onSort = { v -> app.appScope.launch { applyDrawerSort(app, v) } },
             onFoldersFirst = { v -> scope.launch { repo.setDrawerFoldersFirst(v) } },
             onCaseSensitive = { v -> scope.launch { repo.setDrawerCaseSensitive(v) } },
             onDismiss = close,
@@ -314,7 +330,7 @@ private fun SettingsScreen(onExit: () -> Unit) {
 
 /** A settings page: a large title that scrolls away, then a small one beside a round back button. */
 @Composable
-private fun SettingsPage(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
+internal fun SettingsPage(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
     val c = LocalCove.current
     val list = rememberLazyListState()
     val collapsed by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
@@ -353,72 +369,6 @@ private fun SettingsPage(title: String, onBack: () -> Unit, content: LazyListSco
                 Box(Modifier.fillMaxWidth().height(14.dp).background(Brush.verticalGradient(listOf(c.background, c.background.copy(alpha = 0f)))))
             }
         }
-    }
-}
-
-/** H12: a preview, the app size slider and the label switches. */
-@Composable
-private fun StyleCard(s: LauncherSettings, onScale: (Float) -> Unit, onLabels: (Boolean) -> Unit, onWidgetLabels: (Boolean) -> Unit) {
-    val ctx = LocalContext.current
-    val c = LocalCove.current
-    val apps = ctx.cove.apps.apps.collectAsState().value.values.filter { !it.isWork }.sortedBy { it.label.lowercase() }.take(4)
-    val steps = LauncherSettings.ICON_SCALES
-    var idx by remember(s.iconScale) { mutableIntStateOf(steps.indexOfFirst { it >= s.iconScale - 0.001f }.coerceAtLeast(0)) }
-    val scale = steps[idx.coerceIn(0, steps.lastIndex)]
-    CardGroup {
-        Row(
-            Modifier.fillMaxWidth().height(190.dp).padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-                SampleWidget(Modifier.fillMaxWidth().weight(1f))
-                if (s.showWidgetLabels) {
-                    Text("Clock", style = CoveType.small, color = c.text, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                }
-            }
-            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceEvenly) {
-                apps.chunked(2).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        row.forEach { a ->
-                            AppTile(a.icon, a.label, c.text, (44 * scale).dp, s.showLabels, Modifier.width(72.dp), onScrim = false, outlined = !c.dark)
-                        }
-                    }
-                }
-            }
-        }
-        Text("App size on Home and Apps screens", style = CoveType.rowTitle, color = c.text, modifier = Modifier.padding(horizontal = 22.dp, vertical = 6.dp))
-        Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Apps, null, tint = c.textSecondary, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(6.dp))
-            CoveSlider(idx, steps.size, { idx = it }, Modifier.weight(1f), onFinished = { onScale(steps[idx.coerceIn(0, steps.lastIndex)]) })
-        }
-        RowDivider()
-        SwitchRow("Show app labels on Home screen", checked = s.showLabels, onChange = onLabels)
-        RowDivider()
-        SwitchRow("Show labels for widgets", checked = s.showWidgetLabels, onChange = onWidgetLabels)
-    }
-}
-
-/** A clock card used only in the style preview. */
-@Composable
-private fun SampleWidget(modifier: Modifier) {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
-    val time = remember(now) { DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(now)) }
-    val date = remember(now) { java.text.SimpleDateFormat("EEE, d MMM", java.util.Locale.getDefault()).format(Date(now)) }
-    Column(
-        modifier.clip(RoundedCornerShape(26.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF2D5BD8), Color(0xFF6E9BF5))))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.Bottom,
-    ) {
-        Text(time, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
-        Text(date, color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
-        Spacer(Modifier.height(10.dp))
-        Box(Modifier.fillMaxWidth(0.8f).height(8.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.35f)))
-        Spacer(Modifier.height(6.dp))
-        Box(Modifier.fillMaxWidth(0.55f).height(8.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f)))
     }
 }
 

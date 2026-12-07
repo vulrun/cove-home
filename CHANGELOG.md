@@ -14,6 +14,27 @@ store changelog for each version is in `fastlane/metadata/android/en-US/changelo
   under it, it widens into a band across the top. The Personal / Work switch moved under it.
 - Dropping an app in the empty space below the last row no longer cancels the drag: an app
   dragged out of a folder joins the list, and in custom order an app goes to the end.
+- *Sort* moved from the ⋮ menu to settings (*Sort apps*). Switching to custom order there keeps
+  the order on screen, as it did from the menu.
+
+### Settings
+
+- Settings are grouped under headings by where they act: *Home screen*, *Apps screen*, *Folders*,
+  *App icons*, *General* and *Backup*.
+- Icon size and shape moved to a page of their own, *Icon size and shape*, with one preview of
+  your Home screen showing both, and *Reset to default*.
+- The pictures in the Apps screen grid picker no longer draw a search bar over the last row.
+
+### Look
+
+- *Folder style* in settings: the colour and opacity of every folder without a colour of its own,
+  with a preview of a folder closed and open.
+- *Apps screen background* in settings: blur strength, tint colour, shade and edge fade, with a
+  miniature Apps screen as the preview.
+- The chosen colour in colour pickers has a tick, so it shows on blue too.
+- Icons in an open folder are the size of the icons on its screen. A folder on the Apps screen
+  used the Home screen's size, which is bigger when the Apps screen has more columns. Folder
+  grids with many columns shrink the icons so they don't touch.
 
 ### Motion
 
@@ -21,6 +42,8 @@ store changelog for each version is in `fastlane/metadata/android/en-US/changelo
   moved into and out of folders: on the Apps screen, in open folders, on Home pages and in
   favourites. On the Apps screen apps also fade in and out, and apps added to an open folder fade
   in. A dropped app lands where the finger lets go, without a second move.
+- Folders grow out of their tile when they open and shrink back into it when they close, with the
+  dim and blur behind them following along.
 
 ## 0.2.0 (2026-12-07)
 

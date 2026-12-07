@@ -27,6 +27,12 @@ object Motion {
     val fade: FiniteAnimationSpec<Float> = spring(stiffness = Spring.StiffnessMediumLow)
     val move: FiniteAnimationSpec<IntOffset> =
         spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold)
+
+    /** D2: a folder growing out of its tile, with a touch of overshoot. */
+    val folderOpen: FiniteAnimationSpec<Float> = spring(dampingRatio = 0.8f, stiffness = 380f)
+
+    /** D2: a folder shrinking back into its tile, quicker and without overshoot. */
+    val folderClose: FiniteAnimationSpec<Float> = spring(dampingRatio = 1f, stiffness = 600f)
 }
 
 /**

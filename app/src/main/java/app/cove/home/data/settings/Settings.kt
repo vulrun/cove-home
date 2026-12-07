@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -83,9 +84,25 @@ data class LauncherSettings(
     /** H3: page id, 0 = first page. */
     val defaultPageId: Long = 0,
     val firstRunDone: Boolean = false,
+    /** D11: the colour (ARGB) of folders that have none of their own; null = Cove's grey. */
+    val folderColor: Int? = null,
+    /** D11: their opacity, 0–1. */
+    val folderOpacity: Float = 1f,
+    /** A12: how much the wallpaper blurs behind the Apps screen, 0 (none) – 1 (full). */
+    val appsBlur: Float = 1f,
+    /** A12: the colour (ARGB, opaque) of the shade over the wallpaper. */
+    val appsShadeColor: Int = DEFAULT_SHADE_COLOR,
+    /** A12: how strong the shade is in the middle of the screen, 0–1. */
+    val appsShade: Float = DEFAULT_SHADE,
+    /** A12: how much deeper the shade gets under the search bar and at the bottom, 0–[MAX_EDGE_FADE]. */
+    val appsEdgeFade: Float = DEFAULT_EDGE_FADE,
 ) {
     companion object {
         val ICON_SCALES = listOf(0.8f, 0.9f, 1f, 1.1f, 1.2f)
+        const val DEFAULT_SHADE_COLOR = 0xFF000000.toInt()
+        const val DEFAULT_SHADE = 0.25f
+        const val DEFAULT_EDGE_FADE = 0.2f
+        const val MAX_EDGE_FADE = 0.5f
     }
 }
 
@@ -118,6 +135,12 @@ class SettingsRepository(context: Context, scope: CoroutineScope) {
         val drawerCaseSensitive = booleanPreferencesKey("drawer_case_sensitive")
         val defaultPage = longPreferencesKey("default_page")
         val firstRunDone = booleanPreferencesKey("first_run_done")
+        val folderColor = intPreferencesKey("folder_color")
+        val folderOpacity = floatPreferencesKey("folder_opacity")
+        val appsBlur = floatPreferencesKey("apps_blur")
+        val appsShadeColor = intPreferencesKey("apps_shade_color")
+        val appsShade = floatPreferencesKey("apps_shade")
+        val appsEdgeFade = floatPreferencesKey("apps_edge_fade")
     }
 
     /** Null until the stored values have been read. */
@@ -149,6 +172,12 @@ class SettingsRepository(context: Context, scope: CoroutineScope) {
             drawerCaseSensitive = p[K.drawerCaseSensitive] ?: d.drawerCaseSensitive,
             defaultPageId = p[K.defaultPage] ?: d.defaultPageId,
             firstRunDone = p[K.firstRunDone] ?: d.firstRunDone,
+            folderColor = p[K.folderColor],
+            folderOpacity = p[K.folderOpacity] ?: d.folderOpacity,
+            appsBlur = p[K.appsBlur] ?: d.appsBlur,
+            appsShadeColor = p[K.appsShadeColor] ?: d.appsShadeColor,
+            appsShade = p[K.appsShade] ?: d.appsShade,
+            appsEdgeFade = p[K.appsEdgeFade] ?: d.appsEdgeFade,
         )
     }
 
@@ -173,6 +202,20 @@ class SettingsRepository(context: Context, scope: CoroutineScope) {
     suspend fun setDrawerCaseSensitive(v: Boolean) = store.edit { it[K.drawerCaseSensitive] = v }
     suspend fun setDefaultPage(id: Long) = store.edit { it[K.defaultPage] = id }
     suspend fun setFirstRunDone() = store.edit { it[K.firstRunDone] = true }
+
+    /** D11: the default folder style; a null colour is Cove's grey. */
+    suspend fun setFolderStyle(color: Int?, opacity: Float) = store.edit {
+        if (color == null) it.remove(K.folderColor) else it[K.folderColor] = color
+        it[K.folderOpacity] = opacity.coerceIn(0f, 1f)
+    }
+
+    /** A12: the Apps screen background. */
+    suspend fun setAppsBackground(blur: Float, color: Int, shade: Float, edgeFade: Float) = store.edit {
+        it[K.appsBlur] = blur.coerceIn(0f, 1f)
+        it[K.appsShadeColor] = color or 0xFF000000.toInt()
+        it[K.appsShade] = shade.coerceIn(0f, 1f)
+        it[K.appsEdgeFade] = edgeFade.coerceIn(0f, LauncherSettings.MAX_EDGE_FADE)
+    }
 
     suspend fun setHidden(key: String, hidden: Boolean) = store.edit {
         val cur = it[K.hiddenApps] ?: emptySet()

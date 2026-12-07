@@ -1,15 +1,19 @@
 package app.cove.home.ui.drawer
 
+import app.cove.home.CoveApp
 import app.cove.home.data.AppInfo
 import app.cove.home.data.db.AppOverride
 import app.cove.home.data.db.ItemType
 import app.cove.home.data.db.appKey
+import app.cove.home.data.layout.AppRef
 import app.cove.home.data.layout.Layout
 import app.cove.home.data.settings.DrawerSort
 import app.cove.home.data.settings.LauncherSettings
 import app.cove.home.ui.DrawerEntry
 import java.text.Collator
 import java.text.Normalizer
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 
 /** Builds the Apps screen: a list of slots, with null for gaps in custom order (A3, A5). */
 object DrawerModel {
@@ -104,4 +108,21 @@ object DrawerModel {
         }.sortedWith(compareBy<Pair<Int, AppInfo>> { it.first }.thenComparator { x, y -> collator.compare(label(x.second), label(y.second)) })
             .map { it.second }
     }
+}
+
+/**
+ * A3: switches the Apps screen's sort order, for the launcher and for settings alike. Custom order
+ * starts from the order on screen now, so every entry is pinned to its slot before the switch.
+ */
+suspend fun applyDrawerSort(cove: CoveApp, sort: DrawerSort) {
+    val s = cove.settings.state.filterNotNull().first()
+    if (sort == DrawerSort.CUSTOM && s.drawerSort != DrawerSort.CUSTOM) {
+        val apps = cove.apps.apps.value
+        val entries = DrawerModel.build(apps, cove.layout.layout.first(), s, cove.layout.overrides.first())
+        val slots = HashMap<String, Int>()
+        entries.forEachIndexed { i, e -> if (e != null) slots[e.ref] = i }
+        val refs = apps.values.associate { it.key to AppRef(it.component.flattenToShortString(), it.userSerial) }
+        cove.layout.edit(s.homeGrid) { setDrawerSlots(slots, refs) }
+    }
+    cove.settings.setDrawerSort(sort)
 }

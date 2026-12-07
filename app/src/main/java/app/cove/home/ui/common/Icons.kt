@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import app.cove.home.data.AppInfo
+import app.cove.home.ui.theme.FolderStyle
+import app.cove.home.ui.theme.LocalFolderStyle
 import app.cove.home.ui.theme.LocalIconShape
 import app.cove.home.data.settings.LauncherSettings
 import app.cove.home.ui.theme.LocalOnWallpaper
@@ -216,7 +218,8 @@ fun FolderTile(
 ) {
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(contentAlignment = Alignment.Center) {
-            val bg = folderColor(color, opacity)
+            val style = folderStyleOf(color, opacity, LocalFolderStyle.current)
+            val bg = folderColor(style.color, style.opacity)
             val scale = if (highlighted) 1.12f else if (pulsing) pulseScale() else 1f
             Box(
                 Modifier.size(iconSize).then(if (scale != 1f) Modifier.scale(scale) else Modifier).clip(LocalIconShape.current).background(bg).padding(iconSize * 0.12f),
@@ -237,6 +240,22 @@ fun FolderTile(
 fun folderColor(color: Int?, opacity: Float): Color {
     val base = color?.let { Color(it) } ?: Palette.folderDefault
     return base.copy(alpha = (0.4f + 0.55f * opacity).coerceIn(0f, 1f))
+}
+
+/**
+ * D4, D11: how a folder looks. A folder with a colour of its own keeps it. One without takes
+ * [default]'s colour, and its opacity too unless it was given one (anything under 100%).
+ */
+fun folderStyleOf(color: Int?, opacity: Float, default: FolderStyle): FolderStyle = when {
+    color != null -> FolderStyle(color, opacity)
+    opacity >= 1f -> default
+    else -> FolderStyle(default.color, opacity)
+}
+
+/** D4: the open folder's panel, in its colour, or in the theme's surface when it has none. */
+fun folderPanelColor(style: FolderStyle, dark: Boolean): Color {
+    val base = style.color?.let { Color(it) } ?: if (dark) Color(0xFF232325) else Color(0xFFF6F6F8)
+    return base.copy(alpha = (0.6f + 0.36f * style.opacity).coerceAtMost(0.97f))
 }
 
 @Composable

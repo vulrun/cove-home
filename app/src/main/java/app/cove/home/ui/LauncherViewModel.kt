@@ -150,9 +150,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         return true
     }
 
-    fun openFolder(id: Long) {
+    /** D2: opens a folder; [origin] is its tile, which the folder grows out of. */
+    fun openFolder(id: Long, origin: Rect? = null) {
         ui.popup = null
         ui.folderPage = 0
+        ui.folderOrigin = origin
         ui.openFolderId = id
         announce(Strings.FOLDER_OPENED)
     }
@@ -1042,17 +1044,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun setDrawerSort(sort: DrawerSort) {
-        viewModelScope.launch {
-            if (sort == DrawerSort.CUSTOM && s.drawerSort != DrawerSort.CUSTOM) {
-                // As on One UI, custom order starts from what's on screen now.
-                val entries = drawerEntries.value
-                edit { setDrawerSlots(drawerSlotMap(entries), appRefs()) }
-            }
-            cove.settings.setDrawerSort(sort)
-        }
-    }
-
     /** Each entry's slot on the Apps screen, to save custom order whole. */
     private fun drawerSlotMap(entries: List<DrawerEntry?>, except: Set<String> = emptySet()): Map<String, Int> {
         val map = HashMap<String, Int>()
@@ -1061,14 +1052,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun appRefs() = apps.value.values.associate { it.key to ref(it) }
-
-    fun setDrawerFoldersFirst(on: Boolean) {
-        viewModelScope.launch { cove.settings.setDrawerFoldersFirst(on) }
-    }
-
-    fun setDrawerCaseSensitive(on: Boolean) {
-        viewModelScope.launch { cove.settings.setDrawerCaseSensitive(on) }
-    }
 
     /** Opens the search field at the top of the Apps screen. */
     fun openSearch() {

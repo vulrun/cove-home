@@ -273,7 +273,7 @@ fun HomeItem(
                 modifier = Modifier.fillMaxSize().then(if (alpha < 1f) Modifier.alpha(alpha) else Modifier)
                     .launcherItem(
                         enabled = interactive,
-                        onTap = { if (!vm.onTapSelectable(selKey)) vm.openFolder(item.id) },
+                        onTap = { b -> if (!vm.onTapSelectable(selKey)) vm.openFolder(item.id, b) },
                         onLongPress = { b, p -> vm.onLongPress(PopupTarget.Item(item), DragPayload.Home(item), source, b, p, kids.firstOrNull()?.icon, title) },
                     )
                     .clearAndSetSemantics {

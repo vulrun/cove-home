@@ -1,5 +1,9 @@
 package app.cove.home.ui.common
 
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,6 +60,7 @@ import app.cove.home.ui.LauncherViewModel
 import app.cove.home.ui.Strings
 import app.cove.home.ui.Surface as LSurface
 import app.cove.home.ui.drawer.DrawerModel
+import app.cove.home.ui.theme.LocalFolderStyle
 import app.cove.home.ui.theme.CoveType
 import app.cove.home.ui.theme.LocalCove
 import app.cove.home.ui.theme.Palette
@@ -143,7 +148,11 @@ fun ColorSwatches(colors: List<Int>, selected: Int?, onSelect: (Int?) -> Unit) {
                     .border(if (isSel) 3.dp else 1.dp, if (isSel) c.accent else c.divider, CircleShape)
                     .clickable { onSelect(if (isSel) null else col) }
                     .semantics { contentDescription = "Colour"; this.selected = isSel },
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                // The ring alone is lost on a blue swatch, so the chosen one also gets a tick.
+                if (isSel) Icon(Icons.Outlined.Check, null, Modifier.size(18.dp), tint = if (Color(col).luminance() > 0.5f) Color.Black else Color.White)
+            }
         }
     }
 }
@@ -152,11 +161,25 @@ fun ColorSwatches(colors: List<Int>, selected: Int?, onSelect: (Int?) -> Unit) {
 @Composable
 private fun FolderColorDialog(vm: LauncherViewModel, folderId: Long, onDismiss: () -> Unit) {
     val f = vm.layoutNow.byId[folderId] ?: return
+    // D11: a folder without its own colour shows the default style, so the dialog starts from it.
+    val default = LocalFolderStyle.current
     var color by remember { mutableStateOf(f.color) }
     val steps = 11
-    var opacity by remember { mutableIntStateOf((f.opacity * (steps - 1)).roundToInt()) }
+    var opacity by remember { mutableIntStateOf((folderStyleOf(f.color, f.opacity, default).opacity * (steps - 1)).roundToInt()) }
+    var opacityMoved by remember { mutableStateOf(false) }
     val c = LocalCove.current
-    fun apply() = vm.setFolderColor(folderId, color, opacity / (steps - 1f))
+    fun apply() {
+        val op = opacity / (steps - 1f)
+        val stored = when {
+            // Until the slider moves, the folder keeps following the default opacity.
+            !opacityMoved -> f.opacity
+            // Without a colour of its own, exactly 100% reads as "follow the default" (folderStyleOf),
+            // so 100% under a lighter default is stored just below it.
+            color == null && op >= 1f && default.opacity < 1f -> 0.999f
+            else -> op
+        }
+        vm.setFolderColor(folderId, color, stored)
+    }
     CoveDialog(
         onDismiss = onDismiss, title = "Folder colour",
         buttons = listOf(
@@ -167,7 +190,7 @@ private fun FolderColorDialog(vm: LauncherViewModel, folderId: Long, onDismiss: 
         ColorSwatches(Palette.folder, color) { color = it; apply() }
         Spacer(Modifier.height(18.dp))
         Text("Opacity ${opacity * 10}%", style = CoveType.section, color = c.textSecondary)
-        CoveSlider(opacity, steps, { opacity = it }, onFinished = { apply() })
+        CoveSlider(opacity, steps, { opacity = it; opacityMoved = true }, onFinished = { apply() })
     }
 }
 

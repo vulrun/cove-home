@@ -25,8 +25,8 @@ use them, see the [user guide](USER_GUIDE.md).
 | H9 | Layout mode: Home and Apps screens, or Home screen only | ✅ |
 | H10 | Add new apps to Home screen | ✅ |
 | H11 | Rotate to landscape | ✅ |
-| H12 | App size slider and label switches, with a live preview | ✅ |
-| H12b | App icon shape: square, rounded, squircle or circle presets and a roundness slider, with a live preview; folders and highlights follow it | ✅ |
+| H12 | App size slider, on the *Icon size and shape* page with a live preview; label switches | ✅ |
+| H12b | App icon shape: square, rounded, squircle or circle presets and a roundness slider, on the *Icon size and shape* page with a live preview; folders and highlights follow it | ✅ |
 | H13 | Custom app label and label colour | ✅ |
 | H14 | Hide apps | ✅ |
 | H15 | Apps button | ✅ |
@@ -61,6 +61,7 @@ use them, see the [user guide](USER_GUIDE.md).
 | A7 | Personal / Work tabs, under the search bar | ✅ |
 | A8 | Private space | 🔜 |
 | A10 | Locate app | ✅ |
+| A12 | Apps screen background: blur strength, shade colour, shade and edge fade, with a live preview in settings | ✅ |
 | A11 | Search bar across the top with ⋮ at its end, a capsule that widens into a band across the whole top once the list scrolls under it; tap it to search; option to open the Apps screen with search focused | ✅ |
 
 ## Folders
@@ -68,7 +69,7 @@ use them, see the [user guide](USER_GUIDE.md).
 | ID | Feature | State |
 |---|---|---|
 | D1 | Create folder | ✅ |
-| D2 | Open folder (paged grid) | ✅ |
+| D2 | Open folder (paged grid); it grows out of its tile and shrinks back into it | ✅ |
 | D3 | Folder name, named after the apps' category when they share one | ✅ |
 | D4 | Folder colour and opacity | ✅ |
 | D5 | Folder grid | ✅ |
@@ -77,6 +78,7 @@ use them, see the [user guide](USER_GUIDE.md).
 | D8 | Pop-up folder | 🔜 |
 | D9 | Locked folders (launcher-level) | 🔜 |
 | D10 | Delete folder | ✅ |
+| D11 | Default folder style: the colour and opacity of folders that have none of their own, with a live preview in settings | ✅ |
 
 ## Long-press menu
 

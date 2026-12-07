@@ -1,5 +1,9 @@
 package app.cove.home.ui
 
+import androidx.compose.runtime.withFrameNanos
+import app.cove.home.data.db.Container
+import app.cove.home.ui.common.Motion
+import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.app.Activity
 import android.app.WallpaperManager
@@ -238,11 +242,36 @@ fun LauncherRoot(vm: LauncherViewModel) {
 
     BackHandler { vm.onBack() }
 
-    // The wallpaper blurs behind the Apps screen, folders, the widget list and edit mode.
+    // ---- folder open and close (D2) ----
+    // The folder stays on screen until it has shrunk back into its tile; [folderAnim] is how far open.
+    var shownFolderId by remember { mutableStateOf<Long?>(null) }
+    val folderAnim = remember { Animatable(0f) }
+    LaunchedEffect(ui.openFolderId) {
+        val id = ui.openFolderId
+        if (id != null) {
+            if (shownFolderId != id) {
+                folderAnim.snapTo(0f)
+                shownFolderId = id
+                // Let the folder be built and drawn, still hidden, before it starts to grow: building
+                // it is the slow frame, and the animation's clock would run on through it.
+                withFrameNanos { }
+                withFrameNanos { }
+            }
+            folderAnim.animateTo(1f, Motion.folderOpen)
+        } else if (shownFolderId != null) {
+            folderAnim.animateTo(0f, Motion.folderClose)
+            shownFolderId = null
+        }
+    }
+
+    // The wallpaper blurs behind the Apps screen, folders, the widget list and edit mode. Behind the
+    // Apps screen, and a folder opened from it, only as much as "Apps screen background" asks (A12).
+    // A folder on Home blurs it as far as the folder is open.
     LaunchedEffect(blur) {
         snapshotFlow {
-            val overlay = ui.openFolderId != null || ui.widgetPicker || ui.mode == HomeMode.Edit
-            maxOf(ui.drawerProgress, if (overlay) 1f else 0f)
+            val overlay = ui.widgetPicker || ui.mode == HomeMode.Edit
+            val folder = if (ui.drawerOpen) 0f else folderAnim.value.coerceIn(0f, 1f)
+            maxOf(ui.drawerProgress * settings.appsBlur, if (overlay && !ui.drawerOpen) 1f else 0f, folder)
         }.collect { blur?.set(it) }
     }
     val editDim by animateFloatAsState(if (ui.mode == HomeMode.Edit) 1f else 0f, tween(250), label = "editDim")
@@ -326,7 +355,7 @@ fun LauncherRoot(vm: LauncherViewModel) {
                             scaleX = sc; scaleY = sc
                             // Folders and the widget list blur the home content behind them (API 31+),
                             // with one fixed blur that is made once.
-                            renderEffect = if (ui.openFolderId != null || ui.widgetPicker) homeBlur else null
+                            renderEffect = if (shownFolderId != null || ui.widgetPicker) homeBlur else null
                         }
                         // Out of the accessibility tree while the Apps screen covers it: TalkBack should not
                         // reach hidden tiles, and every node in the tree is re-measured as the grid scrolls.
@@ -364,7 +393,10 @@ fun LauncherRoot(vm: LauncherViewModel) {
             }
 
             // ---- open folder ----
-            ui.openFolderId?.let { id -> layout.byId[id] }?.let { f -> FolderOverlay(vm, f, settings, iconSize) }
+            shownFolderId?.let { id -> layout.byId[id] }?.let { f ->
+                val folderIcons = if (f.container == Container.DRAWER) sizes.apps else sizes.home
+                FolderOverlay(vm, f, settings, folderIcons, ui.folderOrigin, closing = ui.openFolderId != f.id) { folderAnim.value }
+            }
 
             // ---- top bars ----
             if (sess != null && sess.started && !ui.drawerOpen) DropTargetBar(vm, sess)
