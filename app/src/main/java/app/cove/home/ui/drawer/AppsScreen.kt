@@ -64,6 +64,8 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import app.cove.home.data.Updates
+import app.cove.home.ui.common.BadgeColor
 import app.cove.home.ui.common.appsShadeBrush
 import app.cove.home.ui.common.CoveSwitch
 import kotlin.math.abs
@@ -361,6 +363,8 @@ fun AppsScreen(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp, 
         }
 
         // ---- top: the search bar with ⋮ at its end, and the Personal / Work switch under it ----
+        // U1: a newer version marks ⋮ and Settings in its menu with a dot.
+        val updateDot = Updates.newerVersion(settings) != null
         val moreMenu: @Composable () -> Unit = {
             if (menu) {
                 val full = settings.layoutMode == LayoutMode.HOME_AND_APPS
@@ -371,6 +375,7 @@ fun AppsScreen(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp, 
                     onSelect = { menu = false; ui.mode = HomeMode.Select(Surface.APPS); ui.selection = emptySet() },
                     onCleanUp = { menu = false; ui.dialog = DialogState.CleanUp(Surface.APPS) },
                     onSettings = { menu = false; SystemActions.settings(ctx) },
+                    settingsDot = updateDot,
                 )
             }
         }
@@ -409,7 +414,10 @@ fun AppsScreen(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp, 
                         onMic = if (canVoice) ({ runCatching { voice.launch(voiceIntent) } }) else null,
                         more = if (dragging) null else ({
                             Box {
-                                PillButton(Icons.Outlined.MoreVert, "More options", c.onGlass) { menu = true }
+                                PillButton(
+                                    Icons.Outlined.MoreVert, if (updateDot) "More options, new version available" else "More options",
+                                    c.onGlass, dot = updateDot,
+                                ) { menu = true }
                                 moreMenu()
                             }
                         }),
@@ -595,6 +603,7 @@ private fun DrawerMenu(
     onSelect: () -> Unit,
     onCleanUp: () -> Unit,
     onSettings: () -> Unit,
+    settingsDot: Boolean,
 ) {
     val c = LocalCove.current
     val density = LocalDensity.current
@@ -608,26 +617,33 @@ private fun DrawerMenu(
             Modifier.width(220.dp).clip(RoundedCornerShape(22.dp)).background(c.surface).padding(vertical = 8.dp),
         ) {
             @Composable
-            fun Item(text: String, onClick: () -> Unit) {
-                Text(
-                    text, style = CoveType.rowTitle, color = c.text,
-                    modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 22.dp, vertical = 14.dp),
-                )
+            fun Item(text: String, onClick: () -> Unit, dot: Boolean = false) {
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 22.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(text, style = CoveType.rowTitle, color = c.text, modifier = Modifier.weight(1f))
+                    if (dot) Box(Modifier.size(8.dp).background(BadgeColor, CircleShape))
+                }
             }
             if (select) Item("Select", onSelect)
             if (cleanUp) Item("Clean up pages", onCleanUp)
-            Item("Settings", onSettings)
+            Item("Settings", onSettings, dot = settingsDot)
         }
     }
 }
 
 /** A round icon button inside the search bar. */
 @Composable
-private fun PillButton(icon: ImageVector, description: String, tint: Color, iconSize: Dp = 22.dp, onClick: () -> Unit) {
+private fun PillButton(icon: ImageVector, description: String, tint: Color, iconSize: Dp = 22.dp, dot: Boolean = false, onClick: () -> Unit) {
     Box(
         Modifier.size(40.dp).clip(CircleShape).clickable(onClickLabel = description, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, description, tint = tint, modifier = Modifier.size(iconSize)) }
+    ) {
+        Icon(icon, description, tint = tint, modifier = Modifier.size(iconSize))
+        // A dot at the icon's top end, as on an app icon with a badge.
+        if (dot) Box(Modifier.align(Alignment.TopEnd).offset((-7).dp, 7.dp).size(8.dp).background(BadgeColor, CircleShape))
+    }
 }
 
 /**

@@ -130,3 +130,9 @@ clip-reveal animation instead.
 |---|---|---|
 | B1 | Layout export and import (JSON), Android Auto Backup | ✅ |
 | — | TalkBack actions for every long-press option and page moves; spoken drag feedback | ✅ |
+
+## Updates
+
+| ID | Feature | State |
+|---|---|---|
+| U1 | Daily check for a new release on GitHub, shown as a card at the top of settings and a dot on the Apps screen's ⋮; can be turned off | ✅ |

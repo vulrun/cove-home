@@ -96,6 +96,13 @@ data class LauncherSettings(
     val appsShade: Float = DEFAULT_SHADE,
     /** A12: how much deeper the shade gets under the search bar and at the bottom, 0–[MAX_EDGE_FADE]. */
     val appsEdgeFade: Float = DEFAULT_EDGE_FADE,
+    /** U1: ask GitHub once a day whether a newer version is out. */
+    val checkUpdates: Boolean = true,
+    /** U1: the latest version GitHub had at the last check, and its release page. */
+    val latestVersion: String? = null,
+    val latestUrl: String? = null,
+    /** U1: when GitHub was last asked, in milliseconds since 1970. */
+    val updateCheckedAt: Long = 0L,
 ) {
     companion object {
         val ICON_SCALES = listOf(0.8f, 0.9f, 1f, 1.1f, 1.2f)
@@ -141,6 +148,10 @@ class SettingsRepository(context: Context, scope: CoroutineScope) {
         val appsShadeColor = intPreferencesKey("apps_shade_color")
         val appsShade = floatPreferencesKey("apps_shade")
         val appsEdgeFade = floatPreferencesKey("apps_edge_fade")
+        val checkUpdates = booleanPreferencesKey("check_updates")
+        val latestVersion = stringPreferencesKey("latest_version")
+        val latestUrl = stringPreferencesKey("latest_url")
+        val updateCheckedAt = longPreferencesKey("update_checked_at")
     }
 
     /** Null until the stored values have been read. */
@@ -178,6 +189,10 @@ class SettingsRepository(context: Context, scope: CoroutineScope) {
             appsShadeColor = p[K.appsShadeColor] ?: d.appsShadeColor,
             appsShade = p[K.appsShade] ?: d.appsShade,
             appsEdgeFade = p[K.appsEdgeFade] ?: d.appsEdgeFade,
+            checkUpdates = p[K.checkUpdates] ?: d.checkUpdates,
+            latestVersion = p[K.latestVersion],
+            latestUrl = p[K.latestUrl],
+            updateCheckedAt = p[K.updateCheckedAt] ?: d.updateCheckedAt,
         )
     }
 
@@ -216,6 +231,19 @@ class SettingsRepository(context: Context, scope: CoroutineScope) {
         it[K.appsShade] = shade.coerceIn(0f, 1f)
         it[K.appsEdgeFade] = edgeFade.coerceIn(0f, LauncherSettings.MAX_EDGE_FADE)
     }
+
+    /** U1. */
+    suspend fun setCheckUpdates(v: Boolean) = store.edit { it[K.checkUpdates] = v }
+
+    /** U1: what the last successful check found. */
+    suspend fun setLatestRelease(version: String, url: String, checkedAt: Long) = store.edit {
+        it[K.latestVersion] = version
+        it[K.latestUrl] = url
+        it[K.updateCheckedAt] = checkedAt
+    }
+
+    /** U1: moves the next check (after a failed one). */
+    suspend fun setUpdateCheckedAt(at: Long) = store.edit { it[K.updateCheckedAt] = at }
 
     suspend fun setHidden(key: String, hidden: Boolean) = store.edit {
         val cur = it[K.hiddenApps] ?: emptySet()

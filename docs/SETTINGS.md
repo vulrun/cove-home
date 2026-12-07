@@ -11,6 +11,13 @@ Settings are listed here in the order they appear. Changes apply straight away.
 
 ![Settings](../fastlane/metadata/android/en-US/images/phoneScreenshots/7.jpg)
 
+## New version available
+
+A card at the very top, shown when GitHub has a newer version of Cove Home than the one you have
+(and [Check for updates](#check-for-updates) is on). **Get update** opens the release page in your
+browser; download the APK there and install it over this one, and your layout and settings stay.
+The **⋮** on the Apps screen, and **Settings** in its menu, have a dot while a new version is waiting.
+
 ## Make Cove Home your home app
 
 A card at the top, shown only while another app is the default home app. **Set as default** asks
@@ -167,6 +174,13 @@ Shows whether Cove Home is the default home app. Tap to choose a different one.
 ### Rotate to landscape mode
 
 Lets the Home and Apps screens turn sideways with the phone. Default: **off**.
+
+### Check for updates
+
+Once a day, asks GitHub for the latest version of Cove Home, so the
+[New version available](#new-version-available) card and the dot on **⋮** can tell you about it.
+Only the version number is fetched; nothing about you or your phone is sent (see
+[Privacy](../PRIVACY.md#update-check)). Default: **on**.
 
 ## Backup
 

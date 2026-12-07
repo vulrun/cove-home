@@ -23,4 +23,4 @@ Cove Home is a free and open-source home screen for Android 8.0 and later.
 </ul>
 
 <b>Privacy</b>
-Cove Home has no internet permission, no ads and no tracking. Notification access, if you allow it, is used only to count notifications for badges, on the device.
+Cove Home has no ads and no tracking. It goes online only to check GitHub once a day for a new version, which you can turn off. Notification access, if you allow it, is used only to count notifications for badges, on the device.

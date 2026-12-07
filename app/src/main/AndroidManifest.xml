@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- H21: swipe down on Home opens the notification panel. -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- U1: once a day, ask GitHub for the latest release (can be turned off in settings). -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:name=".CoveApp"

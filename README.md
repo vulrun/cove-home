@@ -5,8 +5,9 @@
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3ddc84.svg)
 
 A free and open-source home screen for Android 8.0 and later, with a rounded, familiar design.
-It runs on any phone or tablet from any maker, uses only public Android APIs, and needs no root,
-no system permissions and no internet access.
+It runs on any phone or tablet from any maker, uses only public Android APIs, and needs no root
+and no system permissions. Its only use of the internet is a daily check for a new version, which
+you can turn off.
 
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" width="19%" alt="Home screen with a clock widget, folders and the favourites row">
@@ -81,7 +82,7 @@ To make it your home screen, open **Settings → Default home app** in Cove Home
 | [Building and releasing](docs/BUILDING.md) | Build, sign, test on devices, CI, store metadata |
 | [Contributing](CONTRIBUTING.md) | How to help, and the clean-room rule |
 | [Changelog](CHANGELOG.md) | What changed in each version |
-| [Privacy](PRIVACY.md) | What Cove Home does with your data (it all stays on the phone) |
+| [Privacy](PRIVACY.md) | What Cove Home does with your data (it stays on the phone) |
 
 ## Permissions
 
@@ -91,9 +92,8 @@ To make it your home screen, open **Settings → Default home app** in Cove Home
 | `REQUEST_DELETE_PACKAGES` | Uninstall from the long-press menu; the system asks you to confirm. |
 | `EXPAND_STATUS_BAR` | Swipe down on Home to open the notification panel. |
 | `VIBRATE` | Long-press feedback. |
+| `INTERNET` | Once a day, asks GitHub for the latest version, to tell you when there is a new one. Turn it off with **Settings → Check for updates**. |
 | Notification access (optional) | Counts notifications for icon badges. Nothing leaves the phone. |
-
-There is no internet permission.
 
 ## What a downloadable launcher can't do
 

@@ -16,6 +16,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import android.appwidget.AppWidgetManager
 import android.graphics.Color
+import app.cove.home.data.Updates
 import app.cove.home.ui.LauncherRoot
 import app.cove.home.ui.LauncherViewModel
 import app.cove.home.ui.UiEvent
@@ -117,6 +118,7 @@ class LauncherActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        Updates.checkIfDue(cove)
     }
 
     override fun onPause() {

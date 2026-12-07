@@ -68,6 +68,11 @@ object SystemActions {
         start(context, Intent(context, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
+    /** Opens a web page in the browser. */
+    fun openUrl(context: Context, url: String) {
+        start(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     /** Hands a query to the web search app (Google app or browser). */
     fun webSearch(context: Context, query: String) {
         val i = Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

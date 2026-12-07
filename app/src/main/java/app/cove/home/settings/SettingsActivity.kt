@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.cove.home.BuildConfig
 import app.cove.home.cove
+import app.cove.home.data.Updates
 import app.cove.home.data.layout.LayoutBackup
 import app.cove.home.data.settings.DrawerSort
 import app.cove.home.data.settings.GridSize
@@ -116,6 +117,7 @@ private fun SettingsScreen(onExit: () -> Unit) {
     LifecycleResumeEffect(Unit) {
         isDefault = SystemActions.isDefaultHome(ctx)
         badgeAccess = Badges.hasAccess(ctx)
+        Updates.checkIfDue(app)
         onPauseOrDispose { }
     }
 
@@ -176,6 +178,16 @@ private fun SettingsScreen(onExit: () -> Unit) {
             scope.launch { repo.setAppsBackground(blur, color, shade, edge) }
         }
         Page.MAIN -> SettingsPage("Home screen", onBack = onExit) {
+            // U1: a newer version on GitHub comes first.
+            Updates.newerVersion(s)?.let { version ->
+                item {
+                    SuggestionCard(
+                        "Cove Home $version is available",
+                        "You have ${BuildConfig.VERSION_NAME}. Download the new version from GitHub and install it; your layout and settings stay.",
+                        "Get update",
+                    ) { SystemActions.openUrl(ctx, s.latestUrl ?: Updates.RELEASES_PAGE) }
+                }
+            }
             if (!isDefault) {
                 item {
                     SuggestionCard(
@@ -282,6 +294,14 @@ private fun SettingsScreen(onExit: () -> Unit) {
                     }
                     RowDivider()
                     SwitchRow("Rotate to landscape mode", checked = s.allowRotation) { scope.launch { repo.setAllowRotation(it) } }
+                    RowDivider()
+                    // U1: turning it on checks straight away if the last check is old.
+                    SwitchRow("Check for updates", "Once a day, from GitHub", checked = s.checkUpdates) { on ->
+                        scope.launch {
+                            repo.setCheckUpdates(on)
+                            if (on) Updates.checkIfDue(app)
+                        }
+                    }
                 }
             }
             item { SectionHeader("Backup") }

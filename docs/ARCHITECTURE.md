@@ -2,7 +2,8 @@
 
 Cove Home is one Android app module (`app/`) written in Kotlin with Jetpack Compose. It has one
 launcher activity, one settings activity, a widget host and a notification listener. There is no
-dependency-injection framework, no networking and no native code.
+dependency-injection framework and no native code. The only networking is the daily update check
+(`data/Updates`), a single request with `HttpURLConnection`.
 
 - [Stack](#stack)
 - [Source layout](#source-layout)
@@ -42,6 +43,7 @@ All code is under `app/src/main/java/app/cove/home/`.
 | `data/settings` | DataStore-backed `LauncherSettings` |
 | `data/AppsRepository`, `data/IconShaper` | Launchable apps of every profile; icons drawn in the chosen shape |
 | `data/LauncherModel` | First-run layout, installs, removals, grid changes, layout modes |
+| `data/Updates` | Daily check of GitHub's latest release; the newest version is kept in settings |
 | `widgets` | `AppWidgetHost`, the widget view, widget sizing |
 | `system` | Launching, App info, uninstall, wallpaper, web search, notification panel, badges |
 | `ui` | `LauncherViewModel` (state machine, drag and drop), `LauncherRoot`, `LauncherState`, `Strings` |

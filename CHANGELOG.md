@@ -19,6 +19,10 @@ store changelog for each version is in `fastlane/metadata/android/en-US/changelo
 
 ### Settings
 
+- Cove Home checks GitHub once a day for a new version. When there is one, a card at the top of
+  settings offers it, and ⋮ on the Apps screen (and Settings in its menu) has a dot. *Check for
+  updates* in settings turns this off. This adds the internet permission; the check is the only
+  thing that uses it, and it sends nothing about you or your phone.
 - Settings are grouped under headings by where they act: *Home screen*, *Apps screen*, *Folders*,
   *App icons*, *General* and *Backup*.
 - Icon size and shape moved to a page of their own, *Icon size and shape*, with one preview of
