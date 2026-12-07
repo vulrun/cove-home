@@ -8,3 +8,5 @@ keystore.properties
 *.jks
 *.keystore
 /captures
+/cove-home-*.apk
+/SHA256SUMS

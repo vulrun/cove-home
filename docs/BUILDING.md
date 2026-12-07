@@ -5,6 +5,7 @@
 - [Install and try it on a phone](#install-and-try-it-on-a-phone)
 - [Release signing](#release-signing)
 - [Versions and changelogs](#versions-and-changelogs)
+- [Publishing a release](#publishing-a-release)
 - [Continuous integration](#continuous-integration)
 - [Store metadata](#store-metadata)
 - [Testing on devices](#testing-on-devices)
@@ -53,8 +54,17 @@ keyAlias=…
 keyPassword=…
 ```
 
-`storeFile` is relative to the project root. Without the file, release builds are signed with the
-debug key, which is fine for testing but can't update an install signed with the real key.
+`storeFile` is relative to the project root, or an absolute path. Without the file, release builds
+are signed with the debug key, which is fine for testing but can't update an install signed with
+the real key.
+
+Published releases are signed with the RSA-4096 key whose certificate has this SHA-256 digest:
+
+```
+5D:3D:FA:4D:7D:BF:B8:21:95:5F:BB:9C:77:02:B0:FA:24:53:B3:B0:D6:D6:95:8D:14:54:4C:1C:EE:DA:1D:ED
+```
+
+Every release must be signed with this key, or it won't install over the previous one.
 
 To make a key:
 
@@ -72,6 +82,25 @@ uninstall to get updates.
    most 500 characters).
 3. Add the version to [CHANGELOG.md](../CHANGELOG.md).
 4. Commit, then tag the commit `v<versionName>`, for example `v0.3.0`.
+
+## Publishing a release
+
+With `keystore.properties` in place, on the commit to be tagged:
+
+```
+./gradlew clean lintDebug assembleRelease
+cp app/build/outputs/apk/release/app-release.apk cove-home-0.3.0.apk
+apksigner verify --print-certs cove-home-0.3.0.apk     # SHA-256 digest must match the one above
+sha256sum cove-home-0.3.0.apk > SHA256SUMS
+```
+
+`apksigner` is in the SDK's `build-tools/<version>/` folder. Then create the tag and the release,
+with the version's section of [CHANGELOG.md](../CHANGELOG.md) as its notes:
+
+```
+git tag -a v0.3.0 -m "Cove Home 0.3.0" && git push origin v0.3.0
+gh release create v0.3.0 cove-home-0.3.0.apk SHA256SUMS --title "Cove Home 0.3.0" --notes-file notes.md
+```
 
 ## Continuous integration
 

@@ -38,17 +38,33 @@ The full list, with what is done and what is planned, is in [docs/FEATURES.md](d
 
 ## Install
 
-There are no store releases yet. You can:
+Download `cove-home-<version>.apk` from the
+[latest release](https://github.com/vulrun/cove-home/releases/latest) and open it on your phone,
+allowing installs from your browser or file manager when asked. Or install it from a computer:
 
-- download the APKs from the latest successful
-  [Build run](https://github.com/vulrun/cove-home/actions/workflows/build.yml) (the
-  `cove-home-apks` artifact; you need to be signed in to GitHub), or
-- build it yourself, as below.
+```
+adb install cove-home-0.2.0.apk
+```
+
+Cove Home isn't in an app store yet. Release APKs are signed with this certificate:
+
+```
+SHA-256: 5D:3D:FA:4D:7D:BF:B8:21:95:5F:BB:9C:77:02:B0:FA:24:53:B3:B0:D6:D6:95:8D:14:54:4C:1C:EE:DA:1D:ED
+```
+
+To check a download, run `apksigner verify --print-certs cove-home-<version>.apk` and compare
+the *SHA-256 digest*, or compare the file with `SHA256SUMS` in the release.
+
+You can also build it yourself:
 
 ```
 ./gradlew assembleDebug
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
+
+Builds you make yourself, and the APKs from
+[Build runs](https://github.com/vulrun/cove-home/actions/workflows/build.yml), are signed with a
+different key. To switch between one of those and a release APK, uninstall first.
 
 Cove Home also appears as an app in your current launcher, so you can try it without switching.
 To make it your home screen, open **Settings → Default home app** in Cove Home.
