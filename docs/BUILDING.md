@@ -48,11 +48,21 @@ Release builds are signed with the key described in `keystore.properties` at the
 if that file exists. It is ignored by git, and so are `*.jks` and `*.keystore`.
 
 ```
-storeFile=release.jks
+storeFile=.signing/cove-release.jks
 storePassword=…
-keyAlias=…
+keyAlias=cove
 keyPassword=…
 ```
+
+The maintainer keeps the key in `.signing/`, which has its own `.gitignore` so nothing in it is
+ever committed:
+
+| File | What |
+|---|---|
+| `cove-release.jks` | The keystore (PKCS12, alias `cove`) |
+| `password.txt` | The keystore and key password (the same for both) |
+| `keystore.base64.txt` | The keystore as one line of base64, for the GitHub secret |
+| `README.txt` | What these are and which secrets they go into |
 
 `storeFile` is relative to the project root, or an absolute path. Without the file, release builds
 are signed with the debug key, which is fine for testing but can't update an install signed with
@@ -72,7 +82,8 @@ To make a key:
 keytool -genkeypair -v -keystore release.jks -alias cove -keyalg RSA -keysize 4096 -validity 10000
 ```
 
-Keep the keystore and its passwords safe and out of the repository. A lost key means users have to
+Keep the keystore and its passwords safe and out of the repository, with two backups in different
+places (for example a password manager and an offline drive). A lost key means users have to
 uninstall to get updates.
 
 ## Versions and changelogs
@@ -81,30 +92,83 @@ uninstall to get updates.
 2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, a few lines for users (at
    most 500 characters).
 3. Add the version to [CHANGELOG.md](../CHANGELOG.md).
-4. Commit, then tag the commit `v<versionName>`, for example `v0.3.0`.
+4. Commit, then tag the commit `v<versionName>`, for example `v0.3.0`, and push the tag. The
+   release workflow does the rest; see below.
 
 ## Publishing a release
 
-With `keystore.properties` in place, on the commit to be tagged:
+`.github/workflows/release.yml` publishes a release when a `v*` tag is pushed.
+
+### One-time setup
+
+In the repository, open **Settings → Secrets and variables → Actions** and add these repository
+secrets:
+
+| Secret | Value |
+|---|---|
+| `COVE_KEYSTORE_BASE64` | The keystore as one line of base64 (`.signing/keystore.base64.txt`, or `base64 -w0 cove-release.jks`) |
+| `COVE_KEYSTORE_PASSWORD` | The keystore password (`.signing/password.txt`) |
+| `COVE_KEY_ALIAS` | `cove` |
+| `COVE_KEY_PASSWORD` | The key password (the same as the keystore password) |
+
+Then, on the **Variables** tab, add `COVE_CERT_SHA256` with the certificate digest above, so the
+workflow refuses to publish an APK signed with any other key. Colons, spaces and letter case don't
+matter.
+
+Or with the GitHub CLI, from the project root:
 
 ```
-./gradlew clean lintDebug assembleRelease
-cp app/build/outputs/apk/release/app-release.apk cove-home-0.3.0.apk
-apksigner verify --print-certs cove-home-0.3.0.apk     # SHA-256 digest must match the one above
-sha256sum cove-home-0.3.0.apk > SHA256SUMS
+gh secret set COVE_KEYSTORE_BASE64 < .signing/keystore.base64.txt
+gh secret set COVE_KEYSTORE_PASSWORD < .signing/password.txt
+gh secret set COVE_KEY_ALIAS --body cove
+gh secret set COVE_KEY_PASSWORD < .signing/password.txt
+gh variable set COVE_CERT_SHA256 --body "5D:3D:FA:4D:7D:BF:B8:21:95:5F:BB:9C:77:02:B0:FA:24:53:B3:B0:D6:D6:95:8D:14:54:4C:1C:EE:DA:1D:ED"
 ```
 
-`apksigner` is in the SDK's `build-tools/<version>/` folder. Then create the tag and the release,
-with the version's section of [CHANGELOG.md](../CHANGELOG.md) as its notes:
+### Each release
+
+After the steps in [Versions and changelogs](#versions-and-changelogs):
 
 ```
+git tag -a v0.3.0 -m "Cove Home 0.3.0"
+git push origin main v0.3.0
+gh run watch       # or watch Actions → Release on GitHub
+```
+
+The workflow:
+
+1. Checks that the tag is `v` plus `versionName` in `app/build.gradle.kts`, and warns if the
+   fastlane changelog for `versionCode` is missing. A `versionName` with a suffix, such as
+   `0.3.0-beta.1`, is published as a pre-release.
+2. Restores the key from the secrets, runs lint and builds the release APK with R8, then deletes the
+   key from the runner.
+3. Checks the signature with `apksigner`. It stops if the APK is signed with the debug key or with
+   a certificate other than `COVE_CERT_SHA256`.
+4. Publishes **Cove Home x.y.z** with `cove-home-x.y.z.apk` and `SHA256SUMS`. The notes are the
+   version's section of [CHANGELOG.md](../CHANGELOG.md), install steps, the checksums and GitHub's
+   list of changes since the last release.
+5. Keeps R8's `mapping.txt` as a run artifact for 90 days, to decode crash stack traces.
+
+If the build fails, fix it on `main` and move the tag:
+
+```
+git tag -d v0.3.0 && git push origin :refs/tags/v0.3.0
 git tag -a v0.3.0 -m "Cove Home 0.3.0" && git push origin v0.3.0
-gh release create v0.3.0 cove-home-0.3.0.apk SHA256SUMS --title "Cove Home 0.3.0" --notes-file notes.md
+```
+
+Re-running a release job that already published replaces the APK and `SHA256SUMS` on the existing
+release.
+
+To build a signed release locally instead, with `keystore.properties` in place:
+
+```
+./gradlew clean lintDebug assembleRelease   # app/build/outputs/apk/release/app-release.apk
 ```
 
 ## Continuous integration
 
-`.github/workflows/build.yml` runs on every push to `main` and every pull request:
+`.github/workflows/build.yml` runs on every push to `main` and every pull request (for releases,
+see [Publishing a release](#publishing-a-release)):
 
 1. JDK 17 (Temurin) and Gradle with caching.
 2. `./gradlew lintDebug assembleDebug assembleRelease`.
