@@ -146,8 +146,9 @@ category (for example *Games*) when they share one, otherwise *Folder*.
 A folder's tile previews up to nine apps. An open folder shows a grid you can set in
 [Folder grid](SETTINGS.md#folder-grid), with more pages if it holds more apps.
 
-**Take an app out** by dragging it out of the open folder. A folder left with one app turns back
-into that app.
+**Take an app out** by dragging it out of the open folder. On the Apps screen you can drop it on
+an empty cell or anywhere below the last row; below the last row it goes at the end of the list
+in custom order. A folder left with one app turns back into that app.
 
 **Delete a folder** from its long-press menu, or select folders and choose **Delete folder**.
 Cove Home asks first. Its apps are not uninstalled:
@@ -213,9 +214,14 @@ greyed out.
 |---|---|---|---|
 | Add to Home | | ✓ | Any app or folder is picked (folders are copied) |
 | Create folder | ✓ | ✓ | Two or more apps are picked, and no folders |
+| Move to folder | | ✓ | Apps are picked, no folders, and the Apps screen has a folder |
 | Delete folder | | ✓ | Only folders are picked |
 | Remove | ✓ | | Anything is picked |
 | Uninstall | ✓ | ✓ | A picked app can be uninstalled (folders, widgets and system apps never are) |
+
+**Move to folder** lists the Apps screen's folders; tap one to move the picked apps into it, after
+the apps already there. **Cancel** goes back to your selection. In custom order, the apps leave
+gaps where they were; **Clean up pages** in ⋮ removes them.
 
 Back or ✕ ends selection.
 

@@ -20,7 +20,7 @@ use them, see the [user guide](USER_GUIDE.md).
 | H4 | Add, delete and reorder pages in edit mode | ✅ |
 | H5 | Clean up pages (fill gaps, drop empty pages) | ✅ |
 | H6 | Drag and drop, folder on drop, edge paging, App info / Remove / Uninstall targets | ✅ |
-| H7 | Multi-select on Home: create folder, remove, uninstall (apps only); on the Apps screen: add to Home (folders as copies), create folder, delete folder (only when nothing but folders is picked), uninstall (apps only). The bar shows from the start, greyed out until an action applies | ✅ |
+| H7 | Multi-select on Home: create folder, remove, uninstall (apps only); on the Apps screen: add to Home (folders as copies), create folder, move to folder (apps only, into a folder already on the Apps screen), delete folder (only when nothing but folders is picked), uninstall (apps only). The bar shows from the start, greyed out until an action applies | ✅ |
 | H8 | Lock Home screen layout | ✅ |
 | H9 | Layout mode: Home and Apps screens, or Home screen only | ✅ |
 | H10 | Add new apps to Home screen | ✅ |
@@ -109,6 +109,12 @@ use them, see the [user guide](USER_GUIDE.md).
 | S1 | App search by name: the name's start first, then word starts, then anywhere (from two letters); accents ignored | ✅ |
 | S4 | Web search hand-off, voice search | ✅ |
 | S2, S3, S5–S8 | Settings, contacts, files, history, suggestions | 🔜 |
+
+## Motion
+
+| ID | Feature | State |
+|---|---|---|
+| M1 | Items glide to their new place when apps are installed or removed, sorted, cleaned up, or moved into and out of folders: on the Apps screen, in open folders, on Home pages and in favourites. On the Apps screen apps also fade in and out; in an open folder, added apps fade in. A dropped or resized item lands in place without moving | ✅ |
 
 ## Not possible for a downloadable launcher
 

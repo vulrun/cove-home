@@ -131,6 +131,8 @@ import app.cove.home.ui.common.CoveDialog
 import app.cove.home.ui.common.DialogButton
 import app.cove.home.ui.common.FolderTile
 import app.cove.home.ui.common.GlassButton
+import app.cove.home.ui.common.Motion
+import app.cove.home.ui.common.rememberLanded
 import app.cove.home.ui.common.LocalWallpaperBlur
 import app.cove.home.ui.common.RadioRow
 import app.cove.home.ui.common.label
@@ -328,7 +330,16 @@ fun AppsScreen(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp, 
                     key = { i -> entries.getOrNull(i)?.ref ?: "gap:$i" },
                     contentType = { i -> when (entries.getOrNull(i)) { is DrawerEntry.App -> 0; is DrawerEntry.Folder -> 1; null -> 2 } },
                 ) { slot ->
-                    DrawerCell(vm, entries.getOrNull(slot), slot, iconSize, cellH)
+                    val e = entries.getOrNull(slot)
+                    // M1: apps and folders fade in and out, and the rest glide to their new places.
+                    // Not what was just dropped: it is already where the finger let go.
+                    val still = rememberLanded(vm.drag, e?.ref)
+                    val motion = when {
+                        e == null -> Modifier
+                        still -> Modifier.animateItem(fadeInSpec = null, placementSpec = null, fadeOutSpec = null)
+                        else -> Modifier.animateItem(fadeInSpec = Motion.fade, placementSpec = Motion.move, fadeOutSpec = Motion.fade)
+                    }
+                    DrawerCell(vm, e, slot, iconSize, cellH, motion)
                 }
             }
         }
@@ -418,13 +429,13 @@ fun AppsScreen(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp, 
 
 /** One cell of the Apps grid: an app, a folder or a gap, with the drop highlight while dragging. */
 @Composable
-private fun DrawerCell(vm: LauncherViewModel, e: DrawerEntry?, slot: Int, iconSize: Dp, cellH: Dp) {
+private fun DrawerCell(vm: LauncherViewModel, e: DrawerEntry?, slot: Int, iconSize: Dp, cellH: Dp, modifier: Modifier = Modifier) {
     val ui = vm.ui
     val view = LocalView.current
     val ctx = LocalContext.current
     val sess = vm.drag.session
     val hover = (sess?.hover as? DropHover.DrawerSlot)?.takeIf { sess.started }
-    Box(Modifier.fillMaxWidth().height(cellH)) {
+    Box(modifier.fillMaxWidth().height(cellH)) {
         if (hover != null && hover.mergeWith == null && hover.slot == slot) {
             Box(Modifier.fillMaxSize().padding(6.dp).background(Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp)))
         }
@@ -482,7 +493,7 @@ private fun AllApps(vm: LauncherViewModel, settings: LauncherSettings, iconSize:
     val list = remember(apps, settings.hiddenApps, vm.overridesNow) {
         apps.values.filter { it.key !in settings.hiddenApps }.sortedBy { vm.label(it).lowercase() }
     }
-    AppGrid(vm, list, settings, iconSize, modifier, pad, dimHidden = false) {}
+    AppGrid(vm, list, settings, iconSize, modifier, pad, dimHidden = false, animate = true) {}
 }
 
 /** A7: the work profile's apps, A–Z. */
@@ -492,7 +503,7 @@ private fun WorkApps(vm: LauncherViewModel, settings: LauncherSettings, iconSize
     val list = remember(apps, settings.hiddenApps, vm.overridesNow) {
         apps.values.filter { it.isWork && it.key !in settings.hiddenApps }.sortedBy { vm.label(it).lowercase() }
     }
-    AppGrid(vm, list, settings, iconSize, modifier, pad, dimHidden = false) {}
+    AppGrid(vm, list, settings, iconSize, modifier, pad, dimHidden = false, animate = true) {}
 }
 
 @Composable
@@ -504,6 +515,7 @@ private fun AppGrid(
     modifier: Modifier,
     pad: PaddingValues,
     dimHidden: Boolean,
+    animate: Boolean,
     footer: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit,
 ) {
     val view = LocalView.current
@@ -513,13 +525,16 @@ private fun AppGrid(
             val t = PopupTarget.SearchResult(a)
             AppTile(
                 a.icon, vm.label(a), vm.labelColor(a)?.let { Color(it) }, iconSize, true,
-                Modifier.height(iconSize + 52.dp).launcherItem(
-                    onTap = { b -> SystemActions.launch(ctx, a, view, b.toAndroidRect()) },
-                    onLongPress = { b, p -> vm.onLongPress(t, null, DragSource.DRAWER, b, p, a.icon, vm.label(a)) },
-                ).clearAndSetSemantics {
-                    contentDescription = vm.label(a)
-                    customActions = vm.actionsFor(t).map { x -> CustomAccessibilityAction(x.label()) { vm.onQuickAction(x, t); true } }
-                },
+                Modifier.height(iconSize + 52.dp)
+                    // M1: installs and uninstalls fade, and the rest glide.
+                    .then(if (animate) Modifier.animateItem(fadeInSpec = Motion.fade, placementSpec = Motion.move, fadeOutSpec = Motion.fade) else Modifier)
+                    .launcherItem(
+                        onTap = { b -> SystemActions.launch(ctx, a, view, b.toAndroidRect()) },
+                        onLongPress = { b, p -> vm.onLongPress(t, null, DragSource.DRAWER, b, p, a.icon, vm.label(a)) },
+                    ).clearAndSetSemantics {
+                        contentDescription = vm.label(a)
+                        customActions = vm.actionsFor(t).map { x -> CustomAccessibilityAction(x.label()) { vm.onQuickAction(x, t); true } }
+                    },
                 onScrim = true, dimmed = dimHidden && a.key in settings.hiddenApps, badge = vm.badgeFor(a),
             )
         }
@@ -532,7 +547,8 @@ private fun SearchResults(vm: LauncherViewModel, query: String, settings: Launch
     val apps = vm.appsNow
     val results = remember(query, apps, vm.overridesNow) { DrawerModel.search(apps.values, query) { vm.label(it) } }
     val ctx = LocalContext.current
-    AppGrid(vm, results, settings, iconSize, modifier, pad, dimHidden = true) {
+    // Results change with every letter typed; animating them would only slow the list down.
+    AppGrid(vm, results, settings, iconSize, modifier, pad, dimHidden = true, animate = false) {
         if (query.isNotBlank()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 val c = LocalCove.current

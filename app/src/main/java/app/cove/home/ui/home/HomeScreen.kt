@@ -95,6 +95,8 @@ import app.cove.home.ui.QuickAction
 import app.cove.home.ui.Strings
 import app.cove.home.ui.Surface
 import app.cove.home.ui.common.AppTile
+import app.cove.home.ui.common.rememberGlide
+import app.cove.home.ui.common.rememberLanded
 import app.cove.home.ui.common.AppsButtonTile
 import app.cove.home.ui.common.FolderTile
 import app.cove.home.ui.common.IconLabel
@@ -190,7 +192,11 @@ fun WorkspacePage(
         }
         items.forEach { item ->
             key(item.id) {
-                Box(Modifier.offset(cw * item.x, ch * item.y).size(cw * item.spanX, ch * item.spanY)) {
+                // M1: glide to the new cell after a clean-up or a move; what was just dropped or
+                // resized is already in place.
+                val landed = rememberLanded(vm.drag, "item:${item.id}")
+                val glide = rememberGlide(cw * item.x, ch * item.y, snap = landed)
+                Box(Modifier.offset { glide.value }.size(cw * item.spanX, ch * item.spanY)) {
                     HomeItem(vm, item, DragSource.WORKSPACE, cw, ch, settings.showLabels, iconSize, interactive, settings)
                 }
             }
@@ -313,19 +319,24 @@ fun Hotseat(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp) {
     val layout = vm.layoutNow
     val sess = vm.drag.session
     val hover = (sess?.hover as? DropHover.Hotseat)?.takeIf { sess.started }
-    Row(
+    BoxWithConstraints(
         Modifier.fillMaxWidth().height(iconSize + 30.dp).padding(horizontal = 8.dp)
             .onGloballyPositioned { vm.drag.zones.hotseat = it.rootRect() },
     ) {
-        for (i in 0 until cols) {
-            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                if (hover != null && hover.index == i && hover.mergeWith == null) {
-                    Box(Modifier.size(iconSize + 14.dp).background(Color.White.copy(alpha = 0.18f), LocalIconShape.current))
-                }
-                layout.hotseat.firstOrNull { it.x == i }?.let { item ->
-                    key(item.id) {
-                        HomeItem(vm, item, DragSource.HOTSEAT, 0.dp, 0.dp, false, iconSize, vm.ui.mode != HomeMode.Edit, settings)
-                    }
+        val slotW = maxWidth / cols
+        if (hover != null && hover.index in 0 until cols && hover.mergeWith == null) {
+            Box(Modifier.offset(slotW * hover.index, 0.dp).size(slotW, maxHeight), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(iconSize + 14.dp).background(Color.White.copy(alpha = 0.18f), LocalIconShape.current))
+            }
+        }
+        // One item per slot. All in one box rather than a box per slot, so that a favourite moving
+        // to another slot (to make room for a new one) glides there instead of jumping (M1).
+        layout.hotseat.filter { it.x in 0 until cols }.distinctBy { it.x }.forEach { item ->
+            key(item.id) {
+                val landed = rememberLanded(vm.drag, "item:${item.id}")
+                val glide = rememberGlide(slotW * item.x, 0.dp, snap = landed)
+                Box(Modifier.offset { glide.value }.size(slotW, maxHeight), contentAlignment = Alignment.Center) {
+                    HomeItem(vm, item, DragSource.HOTSEAT, 0.dp, 0.dp, false, iconSize, vm.ui.mode != HomeMode.Edit, settings)
                 }
             }
         }

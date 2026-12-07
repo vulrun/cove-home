@@ -11,6 +11,7 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
@@ -287,17 +288,38 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             return
         }
         sess.dropped = true
+        val landed = landedRefs(sess)
+        drag.landed = landed
         viewModelScope.launch {
-            val before = layout.value
+            val before = layoutNow
+            val entriesBefore = entriesNow
             val changed = try {
                 performDrop(sess)
             } catch (t: Throwable) {
                 Log.w(TAG, "drop failed", t)
                 false
             }
-            if (changed) withTimeoutOrNull(600) { layout.first { it !== before } }
+            // Keep the item hidden until what the screens draw from has changed, not only the
+            // database, so it isn't shown for a frame at its old place.
+            if (changed) withTimeoutOrNull(600) {
+                snapshotFlow { layoutNow }.first { it !== before }
+                if (sess.hover is DropHover.DrawerSlot) snapshotFlow { entriesNow }.first { it !== entriesBefore }
+            }
             if (drag.session === sess) drag.session = null
+            settleLanded(landed)
         }
+    }
+
+    /** M1: what a drop puts down, by the refs the screens key their items with. */
+    private fun landedRefs(sess: DragSession): Set<String> = when (val p = sess.payload) {
+        is DragPayload.Home -> setOf("item:${p.item.id}")
+        is DragPayload.Drawer -> setOfNotNull(p.app?.let { "app:${it.key}" }, p.item?.let { "item:${it.id}" })
+    }
+
+    /** M1: once the screens have caught up, what landed moves normally again. */
+    private suspend fun settleLanded(landed: Set<String>) {
+        delay(500)
+        if (drag.landed === landed) drag.landed = emptySet()
     }
 
     /** The drawer closes when a drag leaves it through the top strip. */
@@ -326,7 +348,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (ui.drawerOpen) {
             z.addToHome?.let { if (it.contains(p) && sess.isAppLike) return DropHover.AddToHome }
             val inView = z.drawerViewport?.contains(p) ?: true
-            z.drawerGrids[0]?.let { if (inView && it.contains(p)) return drawerSlot(sess, p) }
+            z.drawerGrids[0]?.let {
+                if (inView && it.contains(p)) return drawerSlot(sess, p)
+                // A5: the empty space below the last row puts the app after the last entry.
+                if (p.y >= it.bottom) return drawerEnd(sess)
+            }
             return DropHover.None
         }
         if (isDrawerDrag(sess) && sess.payload.let { it is DragPayload.Drawer && it.app == null }) return DropHover.None
@@ -418,6 +444,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             if ((p - center).getDistance() < min(cw, ch) * 0.4f) return DropHover.DrawerSlot(slot, occupant)
         }
         return DropHover.DrawerSlot(if (s.drawerSort == DrawerSort.CUSTOM) slot else -1, null)
+    }
+
+    /** A5: below the Apps grid. In custom order, the slot after the last entry; in A–Z, anywhere. */
+    private fun drawerEnd(sess: DragSession): DropHover {
+        if (s.drawerSort != DrawerSort.CUSTOM) return DropHover.DrawerSlot(-1, null)
+        val draggedRef = drawerRef(sess)
+        val last = drawerEntries.value.indexOfLast { it != null && it.ref != draggedRef }
+        return DropHover.DrawerSlot(last + 1, null)
     }
 
     private fun drawerRef(sess: DragSession): String? = when (val p = sess.payload) {
@@ -538,7 +572,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val slot = entries.indexOf(target)
             edit {
                 // Pin everything else where it is first, so the new folder moves nothing.
-                if (s.drawerSort == DrawerSort.CUSTOM) setDrawerSlots(drawerSlotMap(entries, except = drawerRef(sess)), appRefs())
+                if (s.drawerSort == DrawerSort.CUSTOM) setDrawerSlots(drawerSlotMap(entries, except = setOfNotNull(drawerRef(sess))), appRefs())
                 val targetId = when (target) {
                     is DrawerEntry.Folder -> target.folder.id
                     is DrawerEntry.App -> target.item?.takeIf { it.container == Container.DRAWER }?.id
@@ -858,6 +892,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             // Apps screen: apps and folders can both be picked. A folder goes to Home as a copy.
             if (unlocked) out += SelectAction.ADD_TO_HOME to (selectedApps.isNotEmpty() || folders.isNotEmpty())
             out += SelectAction.CREATE_FOLDER to (selectedApps.size >= 2 && folders.isEmpty())
+            // Into a folder already on the Apps screen; folders don't go inside folders.
+            out += SelectAction.MOVE_TO_FOLDER to
+                (selectedApps.isNotEmpty() && folders.isEmpty() && entriesNow.any { it is DrawerEntry.Folder })
             // Only folders, nothing else: with apps picked too, "Delete" would read as acting on them.
             out += SelectAction.DELETE_FOLDER to (folders.isNotEmpty() && folders.size == sel.size)
         }
@@ -882,8 +919,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val selApps = selectedApps()
         val selItems = ui.selection.mapNotNull { k -> k.removePrefix("item:").toLongOrNull()?.let { l.byId[it] } }
         val selFolders = selItems.filter { it.type == ItemType.FOLDER }
+        if (a == SelectAction.MOVE_TO_FOLDER) {
+            // Select mode stays on while the folder is picked, so Cancel goes back to the selection.
+            if (selApps.isNotEmpty() && selFolders.isEmpty()) ui.dialog = DialogState.MoveToFolder(selApps.map { it.key })
+            return
+        }
         exitSelect()
         when (a) {
+            SelectAction.MOVE_TO_FOLDER -> Unit
             SelectAction.UNINSTALL -> selApps.filter { !it.isSystem }.forEach { uninstall(it) }
             SelectAction.ADD_TO_HOME -> addToHome(selApps, selFolders)
             SelectAction.DELETE_FOLDER -> if (selFolders.isNotEmpty() && selApps.isEmpty()) ui.dialog = DialogState.DeleteFolders(selFolders.map { it.id })
@@ -908,6 +951,35 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 }
                 announce(Strings.FOLDER_CREATED)
             }
+        }
+    }
+
+    /** H7: moves apps picked on the Apps screen into one of its folders, after the apps already in it. */
+    fun moveToFolder(folderId: Long, appKeys: List<String>) {
+        ui.dialog = null
+        exitSelect()
+        val inFolders = layout.value.drawerFolderAppKeys
+        val moving = appKeys.mapNotNull { apps.value[it] }.filter { it.key !in inFolders }
+        if (moving.isEmpty()) return
+        val entries = drawerEntries.value
+        viewModelScope.launch {
+            val name = edit {
+                val folder = item(folderId)?.takeIf { it.type == ItemType.FOLDER && it.container == Container.DRAWER }
+                    ?: return@edit null
+                // As when dragging an app into a folder: pin the rest of a custom order first, so
+                // the apps leave gaps instead of shifting everything after them.
+                if (s.drawerSort == DrawerSort.CUSTOM) {
+                    setDrawerSlots(drawerSlotMap(entries, except = moving.map { "app:${it.key}" }.toSet()), appRefs())
+                }
+                val drawerApps = items().filter { it.container == Container.DRAWER && it.type == ItemType.APP }
+                    .associateBy { it.appKey }
+                moving.forEach { a ->
+                    val existing = drawerApps[a.key]
+                    mergeInto(folder.id, existing?.id, if (existing == null) ref(a) else null, Strings.FOLDER)
+                }
+                folder.title?.takeIf { it.isNotBlank() } ?: Strings.FOLDER
+            }
+            if (name != null) announce(Strings.movedToFolder(moving.size, name))
         }
     }
 
@@ -982,9 +1054,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     /** Each entry's slot on the Apps screen, to save custom order whole. */
-    private fun drawerSlotMap(entries: List<DrawerEntry?>, except: String? = null): Map<String, Int> {
+    private fun drawerSlotMap(entries: List<DrawerEntry?>, except: Set<String> = emptySet()): Map<String, Int> {
         val map = HashMap<String, Int>()
-        entries.forEachIndexed { i, e -> if (e != null && e.ref != except) map[e.ref] = i }
+        entries.forEachIndexed { i, e -> if (e != null && e.ref !in except) map[e.ref] = i }
         return map
     }
 
@@ -1098,11 +1170,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** W3: new position and spans from the resize frame. */
     fun resizeWidget(item: ItemEntity, x: Int, y: Int, spanX: Int, spanY: Int) {
         if (x == item.x && y == item.y && spanX == item.spanX && spanY == item.spanY) return
+        // M1: the widget is already drawn at its new size and place, so it doesn't glide there.
+        val landed = setOf("item:${item.id}")
+        drag.landed = landed
         viewModelScope.launch {
             edit {
                 val occ = occupancy(item.parentId, setOf(item.id))
                 if (occ.isFree(x, y, spanX, spanY)) item(item.id)?.let { update(it.copy(x = x, y = y, spanX = spanX, spanY = spanY)) }
             }
+            settleLanded(landed)
         }
     }
 

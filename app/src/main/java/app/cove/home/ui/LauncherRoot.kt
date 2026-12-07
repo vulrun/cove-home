@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.FolderDelete
@@ -77,6 +79,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import app.cove.home.data.db.ItemType
@@ -469,26 +472,30 @@ private fun SelectionBar(vm: LauncherViewModel) {
         if (actions.isNotEmpty()) {
             Row(
                 Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp).fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp)).background(c.surface).padding(vertical = 6.dp),
+                    .clip(RoundedCornerShape(26.dp)).background(c.surface).padding(vertical = 6.dp)
+                    .height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 actions.forEach { (a, enabled) ->
                     val (icon, label) = when (a) {
                         SelectAction.ADD_TO_HOME -> Icons.Outlined.AddCircleOutline to "Add to Home"
                         SelectAction.CREATE_FOLDER -> Icons.Outlined.CreateNewFolder to "Create folder"
+                        SelectAction.MOVE_TO_FOLDER -> Icons.AutoMirrored.Outlined.DriveFileMove to Strings.MOVE_TO_FOLDER
                         SelectAction.DELETE_FOLDER -> Icons.Outlined.FolderDelete to "Delete folder"
                         SelectAction.REMOVE -> Icons.Outlined.RemoveCircleOutline to "Remove"
                         SelectAction.UNINSTALL -> Icons.Outlined.Delete to "Uninstall"
                     }
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
-                            .clickable(enabled = enabled, onClickLabel = label) { vm.onSelectAction(a) }.padding(vertical = 10.dp),
+                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp))
+                            .clickable(enabled = enabled, onClickLabel = label) { vm.onSelectAction(a) }
+                            .padding(horizontal = 2.dp, vertical = 10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         val tint = c.text.copy(alpha = if (enabled) 1f else 0.4f)
                         Icon(icon, null, tint = tint)
                         Spacer(Modifier.height(4.dp))
-                        Text(label, style = CoveType.small, color = tint, maxLines = 1)
+                        // Two lines, so five actions fit on a narrow phone without cutting labels off.
+                        Text(label, style = CoveType.small, color = tint, maxLines = 2, textAlign = TextAlign.Center)
                     }
                 }
             }

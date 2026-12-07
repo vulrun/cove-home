@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -36,17 +37,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.cove.home.data.AppInfo
 import app.cove.home.ui.DialogState
+import app.cove.home.ui.DrawerEntry
 import app.cove.home.ui.LauncherViewModel
 import app.cove.home.ui.Strings
 import app.cove.home.ui.Surface as LSurface
@@ -73,6 +78,7 @@ fun LauncherDialogs(vm: LauncherViewModel) {
             Strings.CLEAN_UP_TITLE, if (d.surface == LSurface.HOME) Strings.CLEAN_UP_HOME else Strings.CLEAN_UP_APPS, "Clean up", close, danger = false,
         ) { vm.cleanUp(d.surface) }
         is DialogState.FolderApps -> FolderAppsDialog(vm, d.folderId, close)
+        is DialogState.MoveToFolder -> MoveToFolderDialog(vm, d.appKeys, close)
     }
 }
 
@@ -162,6 +168,38 @@ private fun FolderColorDialog(vm: LauncherViewModel, folderId: Long, onDismiss: 
         Spacer(Modifier.height(18.dp))
         Text("Opacity ${opacity * 10}%", style = CoveType.section, color = c.textSecondary)
         CoveSlider(opacity, steps, { opacity = it }, onFinished = { apply() })
+    }
+}
+
+/** H7: picks the Apps screen folder that the apps chosen in select mode move into. */
+@Composable
+private fun MoveToFolderDialog(vm: LauncherViewModel, appKeys: List<String>, onDismiss: () -> Unit) {
+    val c = LocalCove.current
+    // In the order the Apps screen shows them.
+    val folders = vm.entriesNow.filterIsInstance<DrawerEntry.Folder>()
+    // Rows are 60 dp: six and a half fit, so the cut-off row shows that the list scrolls. At most
+    // half the launcher's window (read here, outside the dialog's own), so it fits in landscape.
+    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val maxList = minOf(390.dp, windowHeight / 2)
+    CoveDialog(onDismiss = onDismiss, title = Strings.MOVE_TO_FOLDER, buttons = listOf(DialogButton("Cancel", onClick = onDismiss))) {
+        LazyColumn(Modifier.heightIn(max = maxList)) {
+            items(folders, key = { it.folder.id }) { f ->
+                val name = f.label.ifBlank { Strings.FOLDER }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .clickable(onClickLabel = "Move here") { vm.moveToFolder(f.folder.id, appKeys) }
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FolderTile(f.apps, name, f.folder.color, f.folder.opacity, 44.dp, showLabel = false)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(name, style = CoveType.rowTitle, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(Strings.appCount(f.apps.size), style = CoveType.rowSummary, color = c.textSecondary)
+                    }
+                }
+            }
+        }
     }
 }
 

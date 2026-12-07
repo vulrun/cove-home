@@ -3,6 +3,23 @@
 All notable changes to Cove Home. Versions follow `versionName` in `app/build.gradle.kts`; the
 store changelog for each version is in `fastlane/metadata/android/en-US/changelogs/`.
 
+## Unreleased
+
+### Apps screen
+
+- *Move to folder* in select mode: pick apps, then a folder already on the Apps screen, and the
+  apps move into it.
+- Labels in the select-mode bar wrap to a second line instead of being cut off.
+- Dropping an app in the empty space below the last row no longer cancels the drag: an app
+  dragged out of a folder joins the list, and in custom order an app goes to the end.
+
+### Motion
+
+- Apps glide to their new place when others are installed, removed, sorted, cleaned up, or
+  moved into and out of folders: on the Apps screen, in open folders, on Home pages and in
+  favourites. On the Apps screen apps also fade in and out, and apps added to an open folder fade
+  in. A dropped app lands where the finger lets go, without a second move.
+
 ## 0.2.0 (2026-12-07)
 
 The first public release.

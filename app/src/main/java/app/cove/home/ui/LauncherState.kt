@@ -41,7 +41,7 @@ enum class QuickAction {
     FOLDER_NAME, FOLDER_COLOR, DELETE_FOLDER, WIDGET_SETTINGS,
 }
 
-enum class SelectAction { ADD_TO_HOME, CREATE_FOLDER, DELETE_FOLDER, REMOVE, UNINSTALL }
+enum class SelectAction { ADD_TO_HOME, CREATE_FOLDER, MOVE_TO_FOLDER, DELETE_FOLDER, REMOVE, UNINSTALL }
 
 sealed interface DialogState {
     data class EditLabel(val app: AppInfo) : DialogState
@@ -50,6 +50,8 @@ sealed interface DialogState {
     data class DeleteFolder(val folderId: Long, val text: String) : DialogState
     /** Folders picked in select mode on the Apps screen. */
     data class DeleteFolders(val folderIds: List<Long>) : DialogState
+    /** Apps picked in select mode on the Apps screen, waiting for a folder to move into. */
+    data class MoveToFolder(val appKeys: List<String>) : DialogState
     data class DeletePage(val pageId: Long) : DialogState
     data class CleanUp(val surface: Surface) : DialogState
     data class FolderApps(val folderId: Long) : DialogState
@@ -157,6 +159,8 @@ class DropZones {
 
 class DragController {
     var session by mutableStateOf<DragSession?>(null)
+    /** M1: refs ("app:…", "item:…") of what was just dropped or resized; it lands without moving or fading. */
+    var landed by mutableStateOf<Set<String>>(emptySet())
     val zones = DropZones()
 }
 

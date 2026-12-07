@@ -30,6 +30,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -38,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toAndroidRect
 import androidx.compose.ui.input.pointer.pointerInput
@@ -67,6 +70,9 @@ import app.cove.home.ui.Strings
 import app.cove.home.ui.common.AppTile
 import app.cove.home.ui.common.PageIndicator
 import app.cove.home.ui.common.launcherItem
+import app.cove.home.ui.common.rememberFadeIn
+import app.cove.home.ui.common.rememberGlide
+import app.cove.home.ui.common.rememberLanded
 import app.cove.home.ui.common.rootRect
 
 /** D2–D6: the open folder, with its title, colour, add button and paged grid. */
@@ -80,6 +86,8 @@ fun FolderOverlay(vm: LauncherViewModel, folder: ItemEntity, settings: LauncherS
         val byName = DrawerModel.labelOrder(settings.drawerCaseSensitive)
         shown.sortedWith(compareBy(byName) { k -> vm.appOf(k)?.let { vm.label(it) } ?: "" })
     } else shown
+    // M1: apps already in the folder when it opened don't fade in; ones added later do.
+    val known = remember(folder.id) { kids.mapTo(HashSet()) { it.id } }
     val fg = settings.folderGrid
     val per = fg.cols * fg.rows
     val pages = ((kids.size + per - 1) / per).coerceAtLeast(1)
@@ -143,9 +151,16 @@ fun FolderOverlay(vm: LauncherViewModel, folder: ItemEntity, settings: LauncherS
                             val payload = if (inDrawer) DragPayload.Drawer(app, item) else DragPayload.Home(item)
                             val target = if (inDrawer) PopupTarget.DrawerApp(app, item) else PopupTarget.Item(item)
                             val hidden = sess?.started == true && sess.draggedId == item.id
+                            // M1: glide to the new cell when an app leaves or the order changes.
+                            val landed = rememberLanded(vm.drag, "item:${item.id}")
+                            val glide = rememberGlide(cw * (i % fg.cols), ch * (i / fg.cols), snap = landed)
+                            val isNew = remember { item.id !in known }
+                            SideEffect { known += item.id }
+                            val fade = rememberFadeIn(isNew && !landed)
                             AppTile(
                                 app.icon, label, vm.labelColor(app)?.let { Color(it) } ?: onPanel, iconSize, true,
-                                Modifier.offset(cw * (i % fg.cols), ch * (i / fg.cols)).size(cw, ch).then(if (hidden) Modifier.alpha(0f) else Modifier)
+                                Modifier.offset { glide.value }.size(cw, ch).graphicsLayer { alpha = fade.value }
+                                    .then(if (hidden) Modifier.alpha(0f) else Modifier)
                                     .launcherItem(
                                         onTap = { b -> SystemActions.launch(ctx, app, view, b.toAndroidRect()) },
                                         onLongPress = { b, p -> vm.onLongPress(target, payload, DragSource.FOLDER, b, p, app.icon, label) },
