@@ -22,12 +22,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # setup-java's own Gradle cache: gradle/actions v6 moved its cache into a closed-source
+      # component with separate terms of use.
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
-
-      - uses: gradle/actions/setup-gradle@v6
+          cache: gradle
 
       - name: Check the tag against the version
         run: |
