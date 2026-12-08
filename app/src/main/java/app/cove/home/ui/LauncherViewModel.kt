@@ -1168,7 +1168,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun isCellFree(item: ItemEntity, x: Int, y: Int, sx: Int, sy: Int): Boolean =
         Occupancy.of(layout.value.onPage(item.parentId), grid.cols, grid.rows, setOf(item.id)).isFree(x, y, sx, sy)
 
-    fun reportWidgetSize(appWidgetId: Int, wDp: Float, hDp: Float) =
+    fun reportWidgetSize(appWidgetId: Int, wDp: Int, hDp: Int) =
         WidgetSizing.reportSize(AppWidgetManager.getInstance(ctx), appWidgetId, wDp, hDp)
 
     fun providerComponent(item: ItemEntity): ComponentName? = item.component?.let { ComponentName.unflattenFromString(it) }

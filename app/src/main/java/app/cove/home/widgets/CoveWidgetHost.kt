@@ -12,8 +12,30 @@ import android.util.SizeF
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.ViewConfiguration
+import android.view.ViewGroup
 import kotlin.math.ceil
 import kotlin.math.hypot
+
+/**
+ * W1: one view per widget for as long as the Home screen is on screen. A widget whose cell leaves
+ * the composition (entering edit mode, a page far from the current one, a move to another page)
+ * gets the same view back, so it isn't inflated again and lists inside it don't reload.
+ */
+class WidgetViews(private val host: AppWidgetHost) {
+    private val views = HashMap<Int, AppWidgetHostView>()
+
+    fun obtain(context: Context, appWidgetId: Int, info: AppWidgetProviderInfo): AppWidgetHostView {
+        val v = views.getOrPut(appWidgetId) { host.createView(context, appWidgetId, info) }
+        // The cell that showed it last may be leaving in this same frame.
+        (v.parent as? ViewGroup)?.removeView(v)
+        return v
+    }
+
+    /** Forgets the views of widgets that are no longer on the Home screen. */
+    fun retain(appWidgetIds: Set<Int>) {
+        views.keys.retainAll(appWidgetIds)
+    }
+}
 
 /** The launcher's widget host (W1–W3). */
 class CoveWidgetHost(context: Context) : AppWidgetHost(context.applicationContext, HOST_ID) {
@@ -117,16 +139,37 @@ object WidgetSizing {
     private fun span(px: Int, cell: Float, max: Int): Int =
         if (cell <= 0f) 1 else ceil(px / cell - 0.05f).toInt().coerceIn(1, max)
 
-    /** Tells the provider the size it is drawn at, in dp. */
-    fun reportSize(awm: AppWidgetManager, appWidgetId: Int, widthDp: Float, heightDp: Float) {
+    /**
+     * Tells the provider the size its content is drawn at, in whole dp. Nothing is sent when
+     * Android already has that size: a provider answers every report by sending its views again,
+     * and some redraw the whole widget when they do.
+     */
+    fun reportSize(awm: AppWidgetManager, appWidgetId: Int, widthDp: Int, heightDp: Int) {
+        if (sameSize(runCatching { awm.getAppWidgetOptions(appWidgetId) }.getOrNull(), widthDp, heightDp)) return
         val b = Bundle()
-        b.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, widthDp.toInt())
-        b.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, widthDp.toInt())
-        b.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, heightDp.toInt())
-        b.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, heightDp.toInt())
+        b.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, widthDp)
+        b.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, widthDp)
+        b.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, heightDp)
+        b.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, heightDp)
         if (Build.VERSION.SDK_INT >= 31) {
-            b.putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, arrayListOf(SizeF(widthDp, heightDp)))
+            b.putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, arrayListOf(SizeF(widthDp.toFloat(), heightDp.toFloat())))
         }
         runCatching { awm.updateAppWidgetOptions(appWidgetId, b) }
+    }
+
+    private fun sameSize(cur: Bundle?, w: Int, h: Int): Boolean {
+        if (cur == null) return false
+        val same = cur.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, -1) == w &&
+            cur.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, -1) == w &&
+            cur.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, -1) == h &&
+            cur.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, -1) == h
+        if (!same || Build.VERSION.SDK_INT < 31) return same
+        val sizes = if (Build.VERSION.SDK_INT >= 33) {
+            cur.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            cur.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+        }
+        return sizes?.singleOrNull()?.let { it.width == w.toFloat() && it.height == h.toFloat() } == true
     }
 }

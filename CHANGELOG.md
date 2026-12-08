@@ -40,6 +40,16 @@ store changelog for each version is in `fastlane/metadata/android/en-US/changelo
   used the Home screen's size, which is bigger when the Apps screen has more columns. Folder
   grids with many columns shrink the icons so they don't touch.
 
+### Widgets
+
+- Widgets no longer flicker. A widget keeps its view when edit mode opens or closes, when you
+  swipe pages away and back, and when it moves, so it isn't rebuilt and lists in it don't reload.
+- Widgets keep their size in edit mode: the page there is as tall as the Home page, so the
+  widget isn't asked to redraw at a new size and then back again.
+- Widgets are told the size they are actually drawn at, and only when it changes. Before, some
+  widgets were sent a size slightly larger than their space every time the Home screen redrew,
+  and redrew themselves each time.
+
 ### Motion
 
 - Apps glide to their new place when others are installed, removed, sorted, cleaned up, or

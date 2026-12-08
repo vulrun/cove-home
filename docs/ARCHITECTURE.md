@@ -229,9 +229,12 @@ Folders and highlights use the same `IconShape`.
 
 `CoveWidgetHost` is the `AppWidgetHost`. `CoveWidgetHostView` reports a long press anywhere on a
 widget, even over its own buttons and lists, then takes the rest of the gesture so the widget can
-be dragged. `WidgetSizing` turns a provider's minimum and resize sizes into cells. Binding asks
-the user once through `ACTION_APPWIDGET_BIND`; configurable widgets then open their own setup
-screen.
+be dragged. `WidgetSizing` turns a provider's minimum and resize sizes into cells, and tells a
+provider the size its content is drawn at: the cell minus the view's padding, in whole dp, sent
+only when it changes. `WidgetViews` keeps one view per widget while the Home screen is shown, so a
+widget leaving and re-entering the composition (edit mode, far pages, a move) keeps its view
+instead of being inflated again. Binding asks the user once through `ACTION_APPWIDGET_BIND`;
+configurable widgets then open their own setup screen.
 
 ## Badges
 

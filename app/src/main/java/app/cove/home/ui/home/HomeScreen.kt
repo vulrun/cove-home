@@ -1,7 +1,11 @@
 package app.cove.home.ui.home
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.appwidget.AppWidgetProviderInfo
+import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -53,6 +58,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -107,7 +113,9 @@ import app.cove.home.ui.common.rootRect
 import app.cove.home.ui.theme.LocalOnWallpaper
 import app.cove.home.widgets.CoveWidgetHostView
 import app.cove.home.widgets.WidgetSizing
+import app.cove.home.widgets.WidgetViews
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /** The home screen: pages (H1), page indicator, favourites (F1) or the edit toolbar (H23). */
 @Composable
@@ -115,10 +123,18 @@ fun HomeContent(vm: LauncherViewModel, pager: PagerState, pageIds: List<Long>, s
     val layout = vm.layoutNow
     val edit = vm.ui.mode == HomeMode.Edit
     val wp = LocalOnWallpaper.current
+    // W1: widget views outlive their cells; those of removed widgets are let go.
+    val widgetViews = remember { WidgetViews(vm.widgetHost) }
+    val widgetIds = remember(layout) { layout.items.filter { it.type == ItemType.WIDGET }.mapTo(HashSet()) { it.appWidgetId } }
+    SideEffect { widgetViews.retain(widgetIds) }
+    CompositionLocalProvider(LocalWidgetViews provides widgetViews) {
     Column(modifier) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val fullW = maxWidth
             val fullH = maxHeight
+            // In edit mode the toolbar takes the favourites row's place; the pages keep the height
+            // they have outside edit mode, so widgets keep their size and aren't asked to redraw.
+            val pageH = if (edit) fullH + EditToolbarHeight - hotseatHeight(iconSize) else fullH
             // H4: in edit mode the pages shrink to cards with their neighbours peeking in.
             val side = if (edit) fullW * ((1f - EDIT_SCALE) / 2f) else 0.dp
             HorizontalPager(
@@ -136,7 +152,7 @@ fun HomeContent(vm: LauncherViewModel, pager: PagerState, pageIds: List<Long>, s
                 val pageId = pageIds[index]
                 val items = if (pageId == LauncherViewModel.NEW_PAGE) emptyList() else layout.onPage(pageId)
                 if (edit) {
-                    EditPageFrame(vm, pageId, index, pageIds.size, pageId == layout.pages.getOrNull(vm.defaultPageIndex(layout))?.id, fullW, fullH) {
+                    EditPageFrame(vm, pageId, index, pageIds.size, pageId == layout.pages.getOrNull(vm.defaultPageIndex(layout))?.id, fullW, pageH) {
                         WorkspacePage(vm, index, pageId, items, settings, iconSize, interactive = false)
                     }
                 } else {
@@ -155,7 +171,16 @@ fun HomeContent(vm: LauncherViewModel, pager: PagerState, pageIds: List<Long>, s
         )
         if (edit) EditToolbar(vm) else Hotseat(vm, settings, iconSize)
     }
+    }
 }
+
+/** The favourites row's height for an icon size; the edit toolbar takes its place. */
+private fun hotseatHeight(iconSize: Dp): Dp = iconSize + 30.dp
+
+private val EditToolbarHeight = 96.dp
+
+/** W1: the Home screen's widget views, for its widget cells. */
+private val LocalWidgetViews = staticCompositionLocalOf<WidgetViews?> { null }
 
 @Composable
 fun WorkspacePage(
@@ -320,7 +345,7 @@ fun Hotseat(vm: LauncherViewModel, settings: LauncherSettings, iconSize: Dp) {
     val sess = vm.drag.session
     val hover = (sess?.hover as? DropHover.Hotseat)?.takeIf { sess.started }
     BoxWithConstraints(
-        Modifier.fillMaxWidth().height(iconSize + 30.dp).padding(horizontal = 8.dp)
+        Modifier.fillMaxWidth().height(hotseatHeight(iconSize)).padding(horizontal = 8.dp)
             .onGloballyPositioned { vm.drag.zones.hotseat = it.rootRect() },
     ) {
         val slotW = maxWidth / cols
@@ -443,7 +468,7 @@ private fun AddPageCard(fullW: Dp, fullH: Dp, onAdd: () -> Unit) {
 @Composable
 private fun EditToolbar(vm: LauncherViewModel) {
     val ctx = LocalContext.current
-    Row(Modifier.fillMaxWidth().height(96.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(EditToolbarHeight).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         ToolbarButton(Icons.Outlined.Image, "Wallpaper and style", Modifier.weight(1f)) { SystemActions.wallpaper(ctx) }
         ToolbarButton(Icons.Outlined.Widgets, "Widgets", Modifier.weight(1f)) { vm.ui.widgetPicker = true }
         ToolbarButton(Icons.Outlined.CleaningServices, "Clean up pages", Modifier.weight(1f)) { vm.ui.dialog = DialogState.CleanUp(Surface.HOME) }
@@ -476,6 +501,11 @@ private fun WidgetCell(vm: LauncherViewModel, item: ItemEntity, cellW: Dp, cellH
     val label = remember(info) { info?.loadLabel(ctx.packageManager) ?: "Widget" }
     val holder = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val a11y = rememberA11yActions(vm, item)
+    val views = LocalWidgetViews.current
+    val density = LocalDensity.current
+    // The widget's content area in whole dp: the view less the padding Android puts around
+    // widgets. Reported sizes must fit it, or the provider's size-specific layouts don't apply.
+    var contentDp by remember { mutableStateOf(IntSize.Zero) }
     Box(Modifier.fillMaxSize().then(if (alpha < 1f) Modifier.alpha(alpha) else Modifier)) {
         Column(Modifier.fillMaxSize().padding(4.dp)) {
             if (info == null) {
@@ -487,10 +517,23 @@ private fun WidgetCell(vm: LauncherViewModel, item: ItemEntity, cellW: Dp, cellH
                     contentAlignment = Alignment.Center,
                 ) { Text("Widget unavailable", color = Color.White) }
             } else {
+                val hostView = remember { arrayOfNulls<View>(1) }
                 AndroidView(
-                    factory = { c -> vm.widgetHost.createView(c, item.appWidgetId, info) },
+                    factory = { c ->
+                        (views?.obtain(c, item.appWidgetId, info) ?: vm.widgetHost.createView(c, item.appWidgetId, info)).also { hostView[0] = it }
+                    },
                     modifier = Modifier.weight(1f).fillMaxWidth()
-                        .onGloballyPositioned { holder[0] = it }
+                        .onGloballyPositioned { c ->
+                            holder[0] = c
+                            val v = hostView[0] ?: return@onGloballyPositioned
+                            val size = with(density) {
+                                IntSize(
+                                    (c.size.width - v.paddingLeft - v.paddingRight).toDp().value.toInt(),
+                                    (c.size.height - v.paddingTop - v.paddingBottom).toDp().value.toInt(),
+                                )
+                            }
+                            if (size != contentDp) contentDp = size
+                        }
                         .semantics { contentDescription = label; customActions = a11y },
                     update = { v ->
                         (v as? CoveWidgetHostView)?.onLongPress = if (!interactive) null else { x, y ->
@@ -509,10 +552,12 @@ private fun WidgetCell(vm: LauncherViewModel, item: ItemEntity, cellW: Dp, cellH
         }
         if (interactive && vm.ui.resizeItemId == item.id) ResizeFrame(vm, item, info, cellW, cellH, settings)
     }
-    val wDp = (cellW * item.spanX - 8.dp).value
-    val hDp = (cellH * item.spanY - 8.dp).value
-    LaunchedEffect(item.appWidgetId, wDp.roundToInt(), hDp.roundToInt()) {
-        if (wDp > 0 && hDp > 0) vm.reportWidgetSize(item.appWidgetId, wDp, hDp)
+    // Reported once the size has settled, so passing sizes (the first frames, a resize in
+    // progress) never make the provider redraw.
+    LaunchedEffect(item.appWidgetId, contentDp) {
+        if (contentDp.width <= 0 || contentDp.height <= 0) return@LaunchedEffect
+        delay(300)
+        vm.reportWidgetSize(item.appWidgetId, contentDp.width, contentDp.height)
     }
 }
 
