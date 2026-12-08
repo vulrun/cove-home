@@ -3,7 +3,7 @@
 All notable changes to Cove Home. Versions follow `versionName` in `app/build.gradle.kts`; the
 store changelog for each version is in `fastlane/metadata/android/en-US/changelogs/`.
 
-## Unreleased
+## 0.3.1 (2026-12-08)
 
 ### Look
 

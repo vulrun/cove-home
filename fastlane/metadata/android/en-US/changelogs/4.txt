@@ -1,0 +1,1 @@
+Open folders now have the same colour as their tile. A folder in Cove's default grey used to open on a light panel in the light theme; it now opens on the grey, with white names.

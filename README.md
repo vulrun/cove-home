@@ -44,7 +44,7 @@ Download `cove-home-<version>.apk` from the
 allowing installs from your browser or file manager when asked. Or install it from a computer:
 
 ```
-adb install cove-home-0.3.0.apk
+adb install cove-home-0.3.1.apk
 ```
 
 Cove Home isn't in an app store yet. Release APKs are signed with this certificate:
