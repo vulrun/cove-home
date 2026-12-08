@@ -3,6 +3,13 @@
 All notable changes to Cove Home. Versions follow `versionName` in `app/build.gradle.kts`; the
 store changelog for each version is in `fastlane/metadata/android/en-US/changelogs/`.
 
+## Unreleased
+
+### Look
+
+- An open folder has the same colour as its tile. A folder in Cove's default grey opened on a
+  light panel in the light theme; it now opens on the grey too, with white names.
+
 ## 0.3.0 (2026-12-08)
 
 ### Apps screen

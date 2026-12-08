@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.text.style.TextAlign
-import app.cove.home.ui.theme.LocalCove
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -116,8 +115,7 @@ fun FolderOverlay(
     val count = rememberUpdatedState(pages)
     val pager = rememberPagerState { count.value }
     val title = folder.title ?: Strings.FOLDER
-    val cove = LocalCove.current
-    val panel = folderPanelColor(folderStyleOf(folder.color, folder.opacity, LocalFolderStyle.current), cove.dark)
+    val panel = folderPanelColor(folderStyleOf(folder.color, folder.opacity, LocalFolderStyle.current))
     val onPanel = if (panel.luminance() > 0.5f) Color(0xFF1B1B1F) else Color.White
     val view = LocalView.current
     val ctx = LocalContext.current

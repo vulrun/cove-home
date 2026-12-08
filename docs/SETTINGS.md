@@ -127,6 +127,9 @@ and open.
 - **Opacity**: a slider from 0% to 100%, in steps of 10%. Default: **100%**.
 - **Reset to default** goes back to grey at 100%.
 
+An open folder is in the same colour as its tile, a little more opaque so the app names on it stay
+readable.
+
 A folder with its own colour keeps it; choose **Default** in its colour dialog to make it follow
 this style again.
 

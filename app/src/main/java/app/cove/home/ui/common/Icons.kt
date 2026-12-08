@@ -252,9 +252,12 @@ fun folderStyleOf(color: Int?, opacity: Float, default: FolderStyle): FolderStyl
     else -> FolderStyle(default.color, opacity)
 }
 
-/** D4: the open folder's panel, in its colour, or in the theme's surface when it has none. */
-fun folderPanelColor(style: FolderStyle, dark: Boolean): Color {
-    val base = style.color?.let { Color(it) } ?: if (dark) Color(0xFF232325) else Color(0xFFF6F6F8)
+/**
+ * D4: the open folder's panel, in the same colour as its tile (Cove's grey when it has none), a
+ * little more opaque so the names on it stay readable.
+ */
+fun folderPanelColor(style: FolderStyle): Color {
+    val base = style.color?.let { Color(it) } ?: Palette.folderDefault
     return base.copy(alpha = (0.6f + 0.36f * style.opacity).coerceAtMost(0.97f))
 }
 

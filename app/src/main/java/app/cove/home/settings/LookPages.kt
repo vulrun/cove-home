@@ -364,7 +364,6 @@ private fun nearGrey(color: Int): Boolean {
 /** A folder on the Home screen and the same folder open, over a stand-in wallpaper. */
 @Composable
 private fun FolderStylePreview(style: FolderStyle, apps: List<AppInfo>) {
-    val c = LocalCove.current
     val colors = rememberWallpaperSampleColors()
     val sample = apps.take(9)
     Box(
@@ -379,7 +378,7 @@ private fun FolderStylePreview(style: FolderStyle, apps: List<AppInfo>) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 FolderTile(sample, "Folder", null, 1f, 60.dp, true, Modifier.width(88.dp), onScrim = true)
-                val panel = folderPanelColor(style, c.dark)
+                val panel = folderPanelColor(style)
                 val onPanel = if (panel.luminance() > 0.5f) Color(0xFF1B1B1F) else Color.White
                 Column(
                     Modifier.width(172.dp).clip(RoundedCornerShape(26.dp)).background(panel).padding(14.dp),
